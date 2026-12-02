@@ -30,8 +30,9 @@ impl BlockRepository for SqliteBlockRepository {
         sqlx::query(
             r#"
             INSERT INTO blocks (id, content_type, content_json, created_at, updated_at,
-                               source_url, source_title, creator, original_date, notes)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                               source_url, source_title, creator, original_date, notes,
+                               source_page, source_place)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
             "#,
         )
         .bind(&block.id.0)
@@ -44,6 +45,8 @@ impl BlockRepository for SqliteBlockRepository {
         .bind(&block.creator)
         .bind(&block.original_date)
         .bind(&block.notes)
+        .bind(&block.source_page)
+        .bind(&block.source_place)
         .execute(&self.pool)
         .await
         .map_err(crate::error::DbError::from)?;
@@ -66,8 +69,9 @@ impl BlockRepository for SqliteBlockRepository {
             sqlx::query(
                 r#"
                 INSERT INTO blocks (id, content_type, content_json, created_at, updated_at,
-                                   source_url, source_title, creator, original_date, notes)
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                                   source_url, source_title, creator, original_date, notes,
+                                   source_page, source_place)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
                 "#,
             )
             .bind(&block.id.0)
@@ -80,6 +84,8 @@ impl BlockRepository for SqliteBlockRepository {
             .bind(&block.creator)
             .bind(&block.original_date)
             .bind(&block.notes)
+            .bind(&block.source_page)
+            .bind(&block.source_place)
             .execute(&mut *tx)
             .await
             .map_err(crate::error::DbError::from)?;
@@ -94,7 +100,8 @@ impl BlockRepository for SqliteBlockRepository {
         let row = sqlx::query_as::<_, BlockRow>(
             r#"
             SELECT id, content_type, content_json, created_at, updated_at,
-                   source_url, source_title, creator, original_date, notes
+                   source_url, source_title, creator, original_date, notes,
+                   source_page, source_place
             FROM blocks
             WHERE id = $1
             "#,
@@ -119,7 +126,8 @@ impl BlockRepository for SqliteBlockRepository {
             UPDATE blocks
             SET content_type = $2, content_json = $3, updated_at = $4,
                 source_url = $5, source_title = $6, creator = $7,
-                original_date = $8, notes = $9
+                original_date = $8, notes = $9,
+                source_page = $10, source_place = $11
             WHERE id = $1
             "#,
         )
@@ -132,6 +140,8 @@ impl BlockRepository for SqliteBlockRepository {
         .bind(&block.creator)
         .bind(&block.original_date)
         .bind(&block.notes)
+        .bind(&block.source_page)
+        .bind(&block.source_place)
         .execute(&self.pool)
         .await
         .map_err(crate::error::DbError::from)?;
@@ -189,6 +199,8 @@ struct BlockRow {
     creator: Option<String>,
     original_date: Option<String>,
     notes: Option<String>,
+    source_page: Option<String>,
+    source_place: Option<String>,
 }
 
 impl BlockRow {
@@ -207,6 +219,8 @@ impl BlockRow {
             source_title: self.source_title,
             creator: self.creator,
             original_date: self.original_date,
+            source_page: self.source_page,
+            source_place: self.source_place,
             notes: self.notes,
         })
     }

@@ -54,7 +54,7 @@
 //!
 //! # Commands
 //!
-//! All 24 commands follow the `{domain}_{action}` naming convention:
+//! All 25 commands follow the `{domain}_{action}` naming convention:
 //!
 //! ## Channels (6)
 //! - `channel_create` - Create a new channel
@@ -64,11 +64,12 @@
 //! - `channel_delete` - Delete a channel
 //! - `channel_count` - Get total channel count
 //!
-//! ## Blocks (5)
+//! ## Blocks (6)
 //! - `block_create` - Create a new block
 //! - `block_create_batch` - Create multiple blocks
 //! - `block_get` - Get a block by ID
 //! - `block_update` - Update a block
+//! - `block_update_batch` - Apply one metadata update to several blocks
 //! - `block_delete` - Delete a block
 //!
 //! ## Connections (8)

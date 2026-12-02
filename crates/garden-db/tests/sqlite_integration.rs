@@ -216,6 +216,61 @@ async fn block_update() {
 }
 
 #[tokio::test]
+async fn block_source_page_and_place_round_trip() {
+    let db = setup_db().await;
+    let blocks = db.block_repository();
+    let channels = db.channel_repository();
+    let connections = db.connection_repository();
+
+    let mut block = Block::text("A plate");
+    block.source_page = Some("pl. IV".to_string());
+    block.source_place = Some("Art library, NK 1520".to_string());
+    blocks.create(&block).await.expect("Failed to create");
+
+    // Read back directly.
+    let stored = blocks
+        .get(&block.id)
+        .await
+        .expect("Failed to get")
+        .expect("Block not found");
+    assert_eq!(stored.source_page, Some("pl. IV".to_string()));
+    assert_eq!(
+        stored.source_place,
+        Some("Art library, NK 1520".to_string())
+    );
+
+    // Read back through a channel, which uses a separate query.
+    let channel = Channel::new("Ornament");
+    channels.create(&channel).await.expect("Failed to create");
+    connections
+        .connect(&block.id, &channel.id, 0)
+        .await
+        .expect("Failed to connect");
+    let in_channel = connections
+        .get_blocks_in_channel(&channel.id)
+        .await
+        .expect("Failed to list");
+    assert_eq!(in_channel[0].0.source_page, Some("pl. IV".to_string()));
+    assert_eq!(
+        in_channel[0].0.source_place,
+        Some("Art library, NK 1520".to_string())
+    );
+
+    // Update, then clear.
+    let mut changed = stored;
+    changed.source_page = Some("112".to_string());
+    changed.source_place = None;
+    blocks.update(&changed).await.expect("Failed to update");
+    let stored = blocks
+        .get(&block.id)
+        .await
+        .expect("Failed to get")
+        .expect("Block not found");
+    assert_eq!(stored.source_page, Some("112".to_string()));
+    assert_eq!(stored.source_place, None);
+}
+
+#[tokio::test]
 async fn block_delete() {
     let db = setup_db().await;
     let repo = db.block_repository();

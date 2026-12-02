@@ -2,8 +2,21 @@ import { html, css, CSSResultGroup, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { GardenView } from '../GardenView.js';
 import { garden, GardenError, getMediaAssetUrlSync } from '@garden/types';
-import type { Channel, Block, NewBlock, BlockContent, MediaImportResult } from '@garden/types';
-import type { ImportContentType, MediaSubtype, ImportFormValues } from '@garden/components';
+import type {
+  Channel,
+  Block,
+  BlockUpdate,
+  NewBlock,
+  BlockContent,
+  MediaImportResult,
+} from '@garden/types';
+import { emptyMetadataValues } from '@garden/components';
+import type {
+  ImportContentType,
+  MediaSubtype,
+  ImportFormValues,
+  MetadataValues,
+} from '@garden/components';
 import { appDataDir } from '@tauri-apps/api/path';
 
 // Import components for side effects
@@ -15,6 +28,7 @@ import '@garden/components';
  * Events:
  * - garden:block-created: When a new block is created and connected
  * - garden:block-deleted: When a block is disconnected from the channel
+ * - garden:blocks-updated: When a source was set for the selected blocks
  * - garden:navigate-block: When a block is clicked to view its detail page
  */
 @customElement('garden-channel-page')
@@ -101,6 +115,49 @@ export class GardenChannelPage extends GardenView {
         outline-offset: 2px;
       }
 
+      /* Header actions: select mode and its tools */
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: var(--garden-space-2);
+        flex-shrink: 0;
+      }
+
+      .selection-count {
+        font-size: var(--garden-text-sm);
+        color: var(--garden-fg-muted);
+        margin-right: var(--garden-space-2);
+      }
+
+      /* A card picked in select mode */
+      .block-card.selected {
+        outline: 3px solid var(--garden-fg);
+        outline-offset: -3px;
+      }
+
+      .select-mark {
+        position: absolute;
+        top: var(--garden-space-2);
+        left: var(--garden-space-2);
+        z-index: 1;
+        width: 20px;
+        height: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--garden-fg);
+        background: var(--garden-bg);
+        color: var(--garden-fg);
+        font-family: var(--garden-font-mono);
+        font-size: var(--garden-text-sm);
+        line-height: 1;
+      }
+
+      .block-card.selected .select-mark {
+        background: var(--garden-fg);
+        color: var(--garden-bg);
+      }
+
       /* Grid section */
       .grid-section {
         margin-top: var(--garden-space-4);
@@ -108,6 +165,7 @@ export class GardenChannelPage extends GardenView {
 
       /* Fixed-size block card */
       .block-card {
+        position: relative;
         cursor: pointer;
         aspect-ratio: 4 / 3;
         display: flex;
@@ -277,6 +335,21 @@ export class GardenChannelPage extends GardenView {
   @state()
   private appDataPath: string | null = null;
 
+  /** Select mode: clicking a card picks it instead of opening it */
+  @state()
+  private _selecting = false;
+
+  /** IDs of the picked blocks; kept across pages */
+  @state()
+  private _selected: ReadonlySet<string> = new Set();
+
+  @state()
+  private _sourceModalOpen = false;
+
+  /** The batch dialog always opens empty. One object, so that a re-render
+   *  of this page does not reset what is being typed. */
+  private readonly _emptySource = emptyMetadataValues();
+
   private readonly pageSize = 9; // 3x3 grid per page
 
   private _keydownHandler = this._handleGlobalKeydown.bind(this);
@@ -370,6 +443,8 @@ export class GardenChannelPage extends GardenView {
         source_title: formValues.title || null,
         creator: formValues.creator || null,
         original_date: formValues.originalDate || null,
+        source_page: null,
+        source_place: null,
         notes: formValues.notes || null,
       };
       const block = await garden.blocks.create(newBlock);
@@ -485,8 +560,95 @@ export class GardenChannelPage extends GardenView {
   }
 
   private handleBlockClick = (block: Block) => {
+    if (this._selecting) {
+      this._toggleSelected(block.id);
+      return;
+    }
     this.emit('navigate-block', { blockId: block.id });
   };
+
+  /** IDs of the picked blocks that are still in the channel, in order. */
+  private get _selectedIds(): string[] {
+    return this.blocks.filter((b) => this._selected.has(b.id)).map((b) => b.id);
+  }
+
+  override willUpdate(changedProperties: Map<string, unknown>) {
+    // A selection belongs to one channel.
+    if (changedProperties.has('channel')) {
+      const previous = changedProperties.get('channel') as Channel | null | undefined;
+      if (previous && previous.id !== this.channel?.id) {
+        this._stopSelecting();
+      }
+    }
+  }
+
+  private _startSelecting = () => {
+    this._selecting = true;
+  };
+
+  private _stopSelecting = () => {
+    this._selecting = false;
+    this._selected = new Set();
+    this._sourceModalOpen = false;
+  };
+
+  private _toggleSelected(id: string) {
+    const next = new Set(this._selected);
+    if (!next.delete(id)) next.add(id);
+    this._selected = next;
+  }
+
+  /** Pick every block in the channel, or none if all are picked already. */
+  private _toggleSelectAll = () => {
+    const all = this.blocks.length > 0 && this._selectedIds.length === this.blocks.length;
+    this._selected = all ? new Set() : new Set(this.blocks.map((b) => b.id));
+  };
+
+  private _openSourceModal = () => {
+    if (this._selectedIds.length > 0) this._sourceModalOpen = true;
+  };
+
+  private _closeSourceModal = () => {
+    this._sourceModalOpen = false;
+  };
+
+  /**
+   * Give the picked blocks a shared source. Only the fields that were
+   * filled in are set; the rest stay as they are on each block.
+   */
+  private _handleSourceSave = async (e: CustomEvent<{ values: MetadataValues }>) => {
+    const { values } = e.detail;
+    const update: BlockUpdate = {};
+    if (values.sourceUrl) update.source_url = { action: 'set', value: values.sourceUrl };
+    if (values.sourceTitle) update.source_title = { action: 'set', value: values.sourceTitle };
+    if (values.creator) update.creator = { action: 'set', value: values.creator };
+    if (values.originalDate) update.original_date = { action: 'set', value: values.originalDate };
+    if (values.sourcePlace) update.source_place = { action: 'set', value: values.sourcePlace };
+
+    const ids = this._selectedIds;
+    this._sourceModalOpen = false;
+    if (ids.length === 0 || Object.keys(update).length === 0) return;
+
+    try {
+      await garden.blocks.updateBatch(ids, update);
+      this.error = null;
+      this._stopSelecting();
+      this.emit('blocks-updated', { ids });
+    } catch (err) {
+      this.error = err instanceof GardenError ? `${err.code}: ${err.message}` : String(err);
+    }
+  };
+
+  /** Caption for a media card: alt text, else the source and page. */
+  private _mediaCaption(block: Block, altText: string | null, fallback: string): string {
+    if (altText) return altText;
+    if (block.source_title) {
+      return block.source_page
+        ? `${block.source_title}, ${block.source_page}`
+        : block.source_title;
+    }
+    return fallback;
+  }
 
   private formatDate(dateStr: string): string {
     return new Date(dateStr).toLocaleDateString();
@@ -507,7 +669,7 @@ export class GardenChannelPage extends GardenView {
           ${url
             ? html`<img src=${url} alt=${content.alt_text || ''} loading="lazy" />`
             : html`<span>Loading...</span>`}
-          <div class="media-title-overlay">${content.alt_text || 'Image'}</div>
+          <div class="media-title-overlay">${this._mediaCaption(block, content.alt_text, 'Image')}</div>
         </div>
       `;
     }
@@ -519,7 +681,7 @@ export class GardenChannelPage extends GardenView {
           ${url
             ? html`<video src=${url} muted preload="metadata"></video>`
             : html`<span>Loading...</span>`}
-          <div class="media-title-overlay">${content.alt_text || 'Video'}</div>
+          <div class="media-title-overlay">${this._mediaCaption(block, content.alt_text, 'Video')}</div>
         </div>
       `;
     }
@@ -576,14 +738,44 @@ export class GardenChannelPage extends GardenView {
             <span class="breadcrumb-separator">/</span>
             <span class="breadcrumb-current">${this.channel.title}</span>
           </h1>
-          <button
-            class="add-button"
-            @click=${this._openImportModal}
-            aria-label="Add block (⌘N)"
-            title="Add block (⌘N)"
-          >
-            +
-          </button>
+          <div class="header-actions">
+            ${this._selecting
+              ? html`
+                  <span class="selection-count">${this._selectedIds.length} selected</span>
+                  <garden-button variant="ghost" size="sm" @click=${this._toggleSelectAll}>
+                    ${this.blocks.length > 0 && this._selectedIds.length === this.blocks.length
+                      ? 'None'
+                      : 'All'}
+                  </garden-button>
+                  <garden-button
+                    size="sm"
+                    ?disabled=${this._selectedIds.length === 0}
+                    @click=${this._openSourceModal}
+                  >
+                    Set source
+                  </garden-button>
+                  <garden-button variant="ghost" size="sm" @click=${this._stopSelecting}>
+                    Done
+                  </garden-button>
+                `
+              : html`
+                  ${this.blocks.length > 0
+                    ? html`
+                        <garden-button variant="ghost" size="sm" @click=${this._startSelecting}>
+                          Select
+                        </garden-button>
+                      `
+                    : nothing}
+                  <button
+                    class="add-button"
+                    @click=${this._openImportModal}
+                    aria-label="Add block (⌘N)"
+                    title="Add block (⌘N)"
+                  >
+                    +
+                  </button>
+                `}
+          </div>
         </div>
         ${this.channel.description
           ? html`<p class="description">${this.channel.description}</p>`
@@ -603,9 +795,10 @@ export class GardenChannelPage extends GardenView {
           ${this.paginatedBlocks.map(
             (block) => html`
               <div
-                class="block-card"
+                class="block-card ${this._selected.has(block.id) ? 'selected' : ''}"
                 @click=${() => this.handleBlockClick(block)}
                 role="button"
+                aria-pressed=${this._selecting ? String(this._selected.has(block.id)) : nothing}
                 tabindex="0"
                 @keydown=${(e: KeyboardEvent) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -614,6 +807,11 @@ export class GardenChannelPage extends GardenView {
                   }
                 }}
               >
+                ${this._selecting
+                  ? html`<span class="select-mark" aria-hidden="true"
+                      >${this._selected.has(block.id) ? '×' : ''}</span
+                    >`
+                  : nothing}
                 ${this.renderBlockCard(block)}
                 <div class="card-footer">
                   <span>${this.formatDate(block.created_at)}</span>
@@ -642,6 +840,15 @@ export class GardenChannelPage extends GardenView {
         @garden:modal-close=${this._closeImportModal}
         @garden:import=${this._handleImport}
       ></garden-import-modal>
+
+      <garden-metadata-modal
+        ?open=${this._sourceModalOpen}
+        batch
+        .values=${this._emptySource}
+        modalTitle=${`Set Source for ${this._selectedIds.length} Block${this._selectedIds.length === 1 ? '' : 's'}`}
+        @garden:modal-close=${this._closeSourceModal}
+        @garden:metadata-save=${this._handleSourceSave}
+      ></garden-metadata-modal>
 
       <garden-confirm-modal
         ?open=${this._removeConfirmOpen}

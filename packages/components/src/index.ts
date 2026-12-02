@@ -39,7 +39,7 @@ export { GardenArchiveInfo } from './components/garden-archive-info.js';
 export { GardenNotesSection } from './components/garden-notes-section.js';
 export { GardenChannelsModal } from './components/garden-channels-modal.js';
 export type { ChannelItem } from './components/garden-channels-modal.js';
-export { GardenMetadataModal } from './components/garden-metadata-modal.js';
+export { GardenMetadataModal, emptyMetadataValues } from './components/garden-metadata-modal.js';
 export type { MetadataValues } from './components/garden-metadata-modal.js';
 export { GardenImportModal } from './components/garden-import-modal.js';
 export type { ImportContentType, MediaSubtype, ImportFormValues } from './components/garden-import-modal.js';

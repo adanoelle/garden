@@ -58,6 +58,8 @@ Stores block content and metadata.
 | `source_title`  | TEXT | nullable    | Display text for source                        |
 | `creator`       | TEXT | nullable    | Author/artist                                  |
 | `original_date` | TEXT | nullable    | Publication date                               |
+| `source_page`   | TEXT | nullable    | Page, plate or folio in the source             |
+| `source_place`  | TEXT | nullable    | Where the source was found                     |
 | `notes`         | TEXT | nullable    | User notes                                     |
 | `created_at`    | TEXT | NOT NULL    | ISO 8601 datetime                              |
 | `updated_at`    | TEXT | NOT NULL    | ISO 8601 datetime                              |
@@ -156,6 +158,7 @@ The `content_json` column stores different content structures based on
 | ---------------- | ---------- | ---------------------------------------------- |
 | `20260116000000` | 2026-01-16 | Initial schema (channels, blocks, connections) |
 | `20260117000000` | 2026-01-17 | Add archive metadata fields                    |
+| `20261120000000` | 2026-11-20 | Add source page and place                      |
 
 ## Common Queries
 

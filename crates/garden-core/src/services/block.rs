@@ -59,6 +59,12 @@ pub async fn update_block(
     if let Some(field_update) = update.original_date {
         block.original_date = field_update.apply(block.original_date);
     }
+    if let Some(field_update) = update.source_page {
+        block.source_page = field_update.apply(block.source_page);
+    }
+    if let Some(field_update) = update.source_place {
+        block.source_place = field_update.apply(block.source_place);
+    }
     if let Some(field_update) = update.notes {
         block.notes = field_update.apply(block.notes);
     }

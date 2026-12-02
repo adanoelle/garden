@@ -4,6 +4,7 @@ import { classMap } from 'lit/directives/class-map.js';
 import { GardenView } from '../GardenView.js';
 import type { Block, Channel } from '@garden/types';
 import { getMediaAssetUrl, isTauri } from '@garden/types';
+import { emptyMetadataValues } from '@garden/components';
 import type { MetadataValues, ContextMenuItem } from '@garden/components';
 
 /**
@@ -101,6 +102,11 @@ export class GardenBlockPage extends GardenView {
         width: auto;
         min-width: 180px;
         max-width: 280px;
+      }
+
+      .edit-metadata {
+        display: block;
+        margin-top: var(--garden-space-3);
       }
 
       /* Block content inside frame */
@@ -564,13 +570,7 @@ export class GardenBlockPage extends GardenView {
 
   private _getMetadataValues(): MetadataValues {
     if (!this.block) {
-      return {
-        sourceUrl: '',
-        sourceTitle: '',
-        creator: '',
-        originalDate: '',
-        altText: '',
-      };
+      return emptyMetadataValues();
     }
     // Get alt_text from content if available (link, image, video)
     let altText = '';
@@ -587,6 +587,8 @@ export class GardenBlockPage extends GardenView {
       sourceTitle: this.block.source_title ?? '',
       creator: this.block.creator ?? '',
       originalDate: this.block.original_date ?? '',
+      sourcePage: this.block.source_page ?? '',
+      sourcePlace: this.block.source_place ?? '',
       altText,
     };
   }
@@ -779,9 +781,19 @@ export class GardenBlockPage extends GardenView {
             .sourceTitle=${block.source_title ?? undefined}
             .creator=${block.creator ?? undefined}
             .originalDate=${block.original_date ?? undefined}
+            .sourcePage=${block.source_page ?? undefined}
+            .sourcePlace=${block.source_place ?? undefined}
             .channelCount=${this.channels.length}
             @garden:channels-click=${this._handleChannelsClick}
           ></garden-archive-info>
+          <garden-button
+            class="edit-metadata"
+            variant="ghost"
+            size="sm"
+            @click=${this._handleEditMetadata}
+          >
+            Edit metadata
+          </garden-button>
         </div>
       </div>
 

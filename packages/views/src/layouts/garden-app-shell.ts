@@ -298,45 +298,24 @@ export class GardenAppShell extends GardenView {
     if (!this.currentBlock) return;
 
     try {
-      // Build update object with only fields that have values
-      // Absent fields = don't change, present fields = set to value
       const update: Record<string, unknown> = {};
 
-      // Build content update for blocks with alt_text field
+      // Blocks with an alt_text field carry it inside their content.
       const content = this.currentBlock.content;
-      if (content.type === 'link') {
-        update.content = {
-          type: 'link',
-          url: content.url,
-          title: content.title,
-          description: content.description,
-          alt_text: values.altText || null,
-        };
-      } else if (content.type === 'image') {
-        update.content = {
-          type: 'image',
-          file_path: content.file_path,
-          width: content.width,
-          height: content.height,
-          alt_text: values.altText || null,
-        };
-      } else if (content.type === 'video') {
-        update.content = {
-          type: 'video',
-          file_path: content.file_path,
-          width: content.width,
-          height: content.height,
-          duration: content.duration,
-          alt_text: values.altText || null,
-        };
+      if (content.type === 'link' || content.type === 'image' || content.type === 'video') {
+        update.content = { ...content, alt_text: values.altText || null };
       }
 
-      // Use FieldUpdate format: { action: 'set', value: string } for fields with values
-      // Fields not included default to 'keep' (no change)
-      if (values.sourceUrl) update.source_url = { action: 'set', value: values.sourceUrl };
-      if (values.sourceTitle) update.source_title = { action: 'set', value: values.sourceTitle };
-      if (values.creator) update.creator = { action: 'set', value: values.creator };
-      if (values.originalDate) update.original_date = { action: 'set', value: values.originalDate };
+      // The dialog opens with the block's current values, so an empty field
+      // means the value was removed.
+      const field = (value: string) =>
+        value ? { action: 'set', value } : { action: 'clear' };
+      update.source_url = field(values.sourceUrl);
+      update.source_title = field(values.sourceTitle);
+      update.creator = field(values.creator);
+      update.original_date = field(values.originalDate);
+      update.source_page = field(values.sourcePage);
+      update.source_place = field(values.sourcePlace);
       // Note: notes is handled separately via handleNotesUpdate
 
       const updatedBlock = await garden.blocks.update(blockId, update as BlockUpdate);
@@ -397,6 +376,7 @@ export class GardenAppShell extends GardenView {
             .blocks=${this.blocksInChannel}
             @garden:block-created=${this.handleBlockCreated}
             @garden:block-deleted=${this.handleBlockDeleted}
+            @garden:blocks-updated=${this.handleBlockCreated}
             @garden:navigate-block=${this.handleBlockSelected}
           ></garden-channel-page>
         `;
