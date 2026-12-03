@@ -320,6 +320,10 @@ pub struct Block {
     pub creator: Option<String>,
     /// Original publication date (flexible format string).
     pub original_date: Option<String>,
+    /// Where in the source this is from: a page, plate or folio ("112", "pl. IV").
+    pub source_page: Option<String>,
+    /// Where the source was found: a library, shelf mark, shop or street.
+    pub source_place: Option<String>,
     /// User's personal notes about this block.
     pub notes: Option<String>,
 }
@@ -337,6 +341,8 @@ impl Block {
             source_title: None,
             creator: None,
             original_date: None,
+            source_page: None,
+            source_place: None,
             notes: None,
         }
     }
@@ -394,6 +400,12 @@ pub struct NewBlock {
     /// Original publication date (flexible format string).
     #[serde(default)]
     pub original_date: Option<String>,
+    /// Where in the source this is from: a page, plate or folio.
+    #[serde(default)]
+    pub source_page: Option<String>,
+    /// Where the source was found: a library, shelf mark, shop or street.
+    #[serde(default)]
+    pub source_place: Option<String>,
     /// User's personal notes about this block.
     #[serde(default)]
     pub notes: Option<String>,
@@ -408,6 +420,8 @@ impl NewBlock {
             source_title: None,
             creator: None,
             original_date: None,
+            source_page: None,
+            source_place: None,
             notes: None,
         }
     }
@@ -473,6 +487,14 @@ pub struct BlockUpdate {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub original_date: Option<super::FieldUpdate<String>>,
+    /// Source page update. Omit = keep current.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub source_page: Option<super::FieldUpdate<String>>,
+    /// Source place update. Omit = keep current.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub source_place: Option<super::FieldUpdate<String>>,
     /// Notes update. Omit = keep current.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

@@ -200,6 +200,15 @@ export const blocks = {
   },
 
   /**
+   * Apply the same metadata update to several blocks, for example to give
+   * every page scanned from one book the same source. The update must not
+   * include `content`.
+   */
+  updateBatch(ids: BlockId[], update: BlockUpdate): Promise<Block[]> {
+    return safeInvoke<Block[]>("block_update_batch", { ids, update });
+  },
+
+  /**
    * Delete a block.
    */
   delete(id: BlockId): Promise<void> {

@@ -116,6 +116,14 @@ export class GardenArchiveInfo extends GardenElement {
   @property()
   originalDate?: string;
 
+  /** Where in the source: a page, plate or folio */
+  @property()
+  sourcePage?: string;
+
+  /** Where the source was found */
+  @property()
+  sourcePlace?: string;
+
   /** Number of channels this block belongs to */
   @property({ type: Number })
   channelCount?: number;
@@ -172,6 +180,11 @@ export class GardenArchiveInfo extends GardenElement {
               @click=${this._handleSourceClick}
             >${this.sourceTitle || new URL(this.sourceUrl).hostname}</a>
           </div>
+        ` : this.sourceTitle ? html`
+          <div class="info-row">
+            <span class="label">Source</span>
+            <span class="value">${this.sourceTitle}</span>
+          </div>
         ` : nothing}
 
         ${this.creator ? html`
@@ -185,6 +198,20 @@ export class GardenArchiveInfo extends GardenElement {
           <div class="info-row">
             <span class="label">Date</span>
             <span class="value">${this.originalDate}</span>
+          </div>
+        ` : nothing}
+
+        ${this.sourcePage ? html`
+          <div class="info-row">
+            <span class="label">Page</span>
+            <span class="value">${this.sourcePage}</span>
+          </div>
+        ` : nothing}
+
+        ${this.sourcePlace ? html`
+          <div class="info-row">
+            <span class="label">Found at</span>
+            <span class="value">${this.sourcePlace}</span>
           </div>
         ` : nothing}
       </div>

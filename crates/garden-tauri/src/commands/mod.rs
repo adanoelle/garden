@@ -51,6 +51,7 @@ macro_rules! generate_handler {
             $crate::commands::block_create_batch,
             $crate::commands::block_get,
             $crate::commands::block_update,
+            $crate::commands::block_update_batch,
             $crate::commands::block_delete,
             // Connection commands (8)
             $crate::commands::connection_connect,

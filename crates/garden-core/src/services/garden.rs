@@ -145,6 +145,8 @@ where
         block.source_title = new_block.source_title;
         block.creator = new_block.creator;
         block.original_date = new_block.original_date;
+        block.source_page = new_block.source_page;
+        block.source_place = new_block.source_place;
         block.notes = new_block.notes;
 
         self.blocks.create(&block).await?;
@@ -204,6 +206,12 @@ where
         if let Some(field_update) = update.original_date {
             block.original_date = field_update.apply(block.original_date);
         }
+        if let Some(field_update) = update.source_page {
+            block.source_page = field_update.apply(block.source_page);
+        }
+        if let Some(field_update) = update.source_place {
+            block.source_place = field_update.apply(block.source_place);
+        }
         if let Some(field_update) = update.notes {
             block.notes = field_update.apply(block.notes);
         }
@@ -212,6 +220,38 @@ where
         self.blocks.update(&block).await?;
         info!("Block updated");
         Ok(block)
+    }
+
+    /// Apply the same metadata update to several blocks.
+    ///
+    /// This is for giving a batch of blocks a shared source, for example
+    /// every page scanned from one book. Fields the update omits are kept
+    /// on each block. The update must not carry content, which is
+    /// particular to one block.
+    ///
+    /// Every block is looked up before any is changed, so an unknown ID
+    /// leaves all blocks as they were.
+    #[instrument(skip(self, update), fields(count = ids.len()))]
+    pub async fn update_blocks(
+        &self,
+        ids: &[BlockId],
+        update: BlockUpdate,
+    ) -> DomainResult<Vec<Block>> {
+        if update.content.is_some() {
+            return Err(DomainError::InvalidInput(
+                "a batch update cannot change block content".to_string(),
+            ));
+        }
+        for id in ids {
+            self.get_block(id).await?;
+        }
+
+        let mut blocks = Vec::with_capacity(ids.len());
+        for id in ids {
+            blocks.push(self.update_block(id, update.clone()).await?);
+        }
+        info!(count = blocks.len(), "Blocks updated");
+        Ok(blocks)
     }
 
     /// Delete a block.
@@ -734,6 +774,104 @@ mod tests {
 
         assert_eq!(updated2.source_url, None);
         assert_eq!(updated2.creator, Some("John Doe".to_string()));
+    }
+
+    #[tokio::test]
+    async fn create_block_keeps_source_page_and_place() {
+        let service = test_service();
+        let mut new_block = NewBlock::text("A plate");
+        new_block.source_page = Some("pl. IV".to_string());
+        new_block.source_place = Some("Art library, NK 1520".to_string());
+
+        let block = service.create_block(new_block).await.unwrap();
+        let fetched = service.get_block(&block.id).await.unwrap();
+
+        assert_eq!(fetched.source_page, Some("pl. IV".to_string()));
+        assert_eq!(
+            fetched.source_place,
+            Some("Art library, NK 1520".to_string())
+        );
+    }
+
+    #[tokio::test]
+    async fn update_blocks_gives_a_batch_one_source() {
+        let service = test_service();
+        let first = service.create_block(NewBlock::text("p. 1")).await.unwrap();
+        let second = service.create_block(NewBlock::text("p. 2")).await.unwrap();
+        let untouched = service.create_block(NewBlock::text("other")).await.unwrap();
+
+        // The second block already has a page; the batch must not touch it.
+        service
+            .update_block(
+                &second.id,
+                BlockUpdate {
+                    source_page: Some(FieldUpdate::Set("2".to_string())),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+
+        let updated = service
+            .update_blocks(
+                &[first.id.clone(), second.id.clone()],
+                BlockUpdate {
+                    source_title: Some(FieldUpdate::Set("Ornament".to_string())),
+                    source_place: Some(FieldUpdate::Set("Art library".to_string())),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(updated.len(), 2);
+        for block in &updated {
+            assert_eq!(block.source_title, Some("Ornament".to_string()));
+            assert_eq!(block.source_place, Some("Art library".to_string()));
+        }
+        assert_eq!(updated[0].source_page, None);
+        assert_eq!(updated[1].source_page, Some("2".to_string()));
+
+        let untouched = service.get_block(&untouched.id).await.unwrap();
+        assert_eq!(untouched.source_title, None);
+    }
+
+    #[tokio::test]
+    async fn update_blocks_changes_nothing_if_a_block_is_missing() {
+        let service = test_service();
+        let block = service.create_block(NewBlock::text("p. 1")).await.unwrap();
+
+        let result = service
+            .update_blocks(
+                &[block.id.clone(), BlockId::new()],
+                BlockUpdate {
+                    source_title: Some(FieldUpdate::Set("Ornament".to_string())),
+                    ..Default::default()
+                },
+            )
+            .await;
+
+        assert!(matches!(result, Err(DomainError::BlockNotFound(_))));
+        let block = service.get_block(&block.id).await.unwrap();
+        assert_eq!(block.source_title, None);
+    }
+
+    #[tokio::test]
+    async fn update_blocks_refuses_content() {
+        let service = test_service();
+        let block = service.create_block(NewBlock::text("p. 1")).await.unwrap();
+
+        let result = service
+            .update_blocks(
+                &[block.id],
+                BlockUpdate {
+                    content: Some(BlockContent::text("same for all")),
+                    ..Default::default()
+                },
+            )
+            .await;
+
+        assert!(matches!(result, Err(DomainError::InvalidInput(_))));
     }
 
     #[tokio::test]

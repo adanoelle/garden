@@ -32,6 +32,14 @@ export type BlockUpdate = {
    */
   original_date?: FieldUpdate<string>;
   /**
+   * Source page update. Omit = keep current.
+   */
+  source_page?: FieldUpdate<string>;
+  /**
+   * Source place update. Omit = keep current.
+   */
+  source_place?: FieldUpdate<string>;
+  /**
    * Notes update. Omit = keep current.
    */
   notes?: FieldUpdate<string>;

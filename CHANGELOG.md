@@ -13,6 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "Inbox" channel. A PDF becomes one image block per page. Originals move
   to `~/garden/imported`.
 - Nix package for the desktop app (`nix run github:adanoelle/garden`).
+- Source fields for things found in print: a block can record the page and
+  the place its source was found. A source title now shows without a URL.
+- Select several blocks in a channel and set their source in one step.
+
+### Fixed
+
+- Saving metadata on an image or video block no longer drops fields from
+  its content.
+- Emptying a field in the metadata dialog now clears it.
 
 ## [0.1.0] - 2026-01-23
 

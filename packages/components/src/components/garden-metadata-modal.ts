@@ -10,7 +10,24 @@ export interface MetadataValues {
   sourceTitle: string;
   creator: string;
   originalDate: string;
+  /** Where in the source: a page, plate or folio. */
+  sourcePage: string;
+  /** Where the source was found: a library, shelf mark, shop or street. */
+  sourcePlace: string;
   altText: string;
+}
+
+/** A set of metadata values with every field empty. */
+export function emptyMetadataValues(): MetadataValues {
+  return {
+    sourceUrl: '',
+    sourceTitle: '',
+    creator: '',
+    originalDate: '',
+    sourcePage: '',
+    sourcePlace: '',
+    altText: '',
+  };
 }
 
 /**
@@ -18,6 +35,10 @@ export interface MetadataValues {
  *
  * Shows all metadata fields regardless of whether they have values.
  * Implements a two-phase save: Save -> Confirm.
+ *
+ * With `batch` set, the modal edits the source shared by several blocks:
+ * it leaves out the fields that belong to one block (page, alt text), and
+ * the host applies only the fields that were filled in.
  *
  * @fires garden:metadata-save - When metadata is confirmed and saved
  * @fires garden:modal-close - When modal is closed
@@ -182,13 +203,11 @@ export class GardenMetadataModal extends GardenElement {
 
   /** Current metadata values */
   @property({ type: Object })
-  values: MetadataValues = {
-    sourceUrl: '',
-    sourceTitle: '',
-    creator: '',
-    originalDate: '',
-    altText: '',
-  };
+  values: MetadataValues = emptyMetadataValues();
+
+  /** Edit the source shared by several blocks (see the class comment) */
+  @property({ type: Boolean })
+  batch = false;
 
   /** Whether the block is a link (deprecated, use showAltText) */
   @property({ type: Boolean, attribute: 'is-link' })
@@ -204,13 +223,7 @@ export class GardenMetadataModal extends GardenElement {
 
   /** Local form state */
   @state()
-  private _formValues: MetadataValues = {
-    sourceUrl: '',
-    sourceTitle: '',
-    creator: '',
-    originalDate: '',
-    altText: '',
-  };
+  private _formValues: MetadataValues = emptyMetadataValues();
 
   /** Whether we're in confirmation state */
   @state()
@@ -350,9 +363,9 @@ export class GardenMetadataModal extends GardenElement {
               type="text"
               .value=${this._formValues.sourceTitle}
               @input=${(e: Event) => this._handleInput('sourceTitle', e)}
-              placeholder="Custom link text"
+              placeholder="Book, magazine or page title"
             />
-            <span class="field-hint">Display text for the source link (defaults to hostname)</span>
+            <span class="field-hint">Name of the source; also the text of the source link</span>
           </div>
 
           <div class="field">
@@ -380,7 +393,39 @@ export class GardenMetadataModal extends GardenElement {
             <span class="field-hint">When the original content was published</span>
           </div>
 
-          ${this.showAltText || this.isLink ? html`
+          ${this.batch ? nothing : html`
+            <div class="field">
+              <label class="field-label" for="source-page">Page</label>
+              <input
+                id="source-page"
+                class="field-input"
+                type="text"
+                .value=${this._formValues.sourcePage}
+                @input=${(e: Event) => this._handleInput('sourcePage', e)}
+                placeholder="e.g., 112, 40–41, pl. IV"
+              />
+              <span class="field-hint">Page, plate or folio in the source</span>
+            </div>
+          `}
+
+          <div class="field">
+            <label class="field-label" for="source-place">Found At</label>
+            <input
+              id="source-place"
+              class="field-input"
+              type="text"
+              .value=${this._formValues.sourcePlace}
+              @input=${(e: Event) => this._handleInput('sourcePlace', e)}
+              placeholder="Library and shelf mark, shop, street"
+            />
+            <span class="field-hint">Where you found the source</span>
+          </div>
+
+          ${this.batch ? html`
+            <span class="field-hint">Fields left empty are not changed.</span>
+          ` : nothing}
+
+          ${!this.batch && (this.showAltText || this.isLink) ? html`
             <div class="field">
               <label class="field-label" for="alt-text">Alt Text</label>
               <textarea

@@ -84,6 +84,11 @@ folder (`~/garden`), and imports what arrives there into a channel called
 
 Set `GARDEN_INBOX` to use a different folder.
 
+To record where a batch of scans came from, open the channel, press
+**Select**, pick the blocks (or **All**), and press **Set source**. The
+title, creator, date and place you enter are applied to every picked
+block. The page is set per block, from the block's own metadata dialog.
+
 ## Documentation
 
 - **[Getting Started](docs/GETTING-STARTED.md)** — First-time setup and usage guide

@@ -39,6 +39,14 @@ export type Block = {
    */
   original_date: string | null;
   /**
+   * Where in the source this is from: a page, plate or folio ("112", "pl. IV").
+   */
+  source_page: string | null;
+  /**
+   * Where the source was found: a library, shelf mark, shop or street.
+   */
+  source_place: string | null;
+  /**
    * User's personal notes about this block.
    */
   notes: string | null;

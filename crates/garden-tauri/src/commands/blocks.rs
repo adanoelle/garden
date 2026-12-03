@@ -122,6 +122,39 @@ pub async fn block_update(
         .map_err(TauriError::from)
 }
 
+/// Apply the same metadata update to several blocks.
+///
+/// Used to give a batch of blocks a shared source. Fields the update omits
+/// are kept on each block.
+///
+/// # Arguments
+///
+/// * `ids` - The blocks to update
+/// * `update` - The metadata to set; it must not include `content`
+///
+/// # Returns
+///
+/// The updated blocks, in the order of `ids`.
+///
+/// # Errors
+///
+/// - `BLOCK_NOT_FOUND` if any ID is unknown (no block is changed)
+/// - `VALIDATION_ERROR` if the update includes content
+/// - `DATABASE_ERROR` for storage failures
+#[tauri::command]
+#[instrument(skip(state, update), fields(count = ids.len()))]
+pub async fn block_update_batch(
+    state: State<'_, AppState>,
+    ids: Vec<BlockId>,
+    update: BlockUpdate,
+) -> CommandResult<Vec<Block>> {
+    state
+        .service()
+        .update_blocks(&ids, update)
+        .await
+        .map_err(TauriError::from)
+}
+
 /// Delete a block.
 ///
 /// This also removes all connections between this block and any channels.
