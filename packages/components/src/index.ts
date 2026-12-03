@@ -38,6 +38,8 @@ export { GardenBlockFrame } from './components/garden-block-frame.js';
 export { GardenArchiveInfo } from './components/garden-archive-info.js';
 export { GardenNotesSection } from './components/garden-notes-section.js';
 export { GardenChannelsModal } from './components/garden-channels-modal.js';
+export { GardenChannelPicker } from './components/garden-channel-picker.js';
+export type { PickableChannel } from './components/garden-channel-picker.js';
 export type { ChannelItem } from './components/garden-channels-modal.js';
 export { GardenMetadataModal, emptyMetadataValues } from './components/garden-metadata-modal.js';
 export type { MetadataValues } from './components/garden-metadata-modal.js';

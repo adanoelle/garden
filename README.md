@@ -89,6 +89,15 @@ To record where a batch of scans came from, open the channel, press
 title, creator, date and place you enter are applied to every picked
 block. The page is set per block, from the block's own metadata dialog.
 
+The same selection can be sorted: **Add to** puts the picked blocks in
+another channel as well, and **Move to** also takes them out of this one.
+Type in the picker to find a channel, or to name a new one.
+
+A block that is in no channel is not lost. Removing it from its last
+channel, or deleting that channel, sends it to **Unsorted**, which is
+linked from the home page whenever it holds anything. **Delete** is the
+only action that removes a block for good.
+
 ## Documentation
 
 - **[Getting Started](docs/GETTING-STARTED.md)** — First-time setup and usage guide

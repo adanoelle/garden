@@ -6,6 +6,8 @@
 //! - `block_get` - Get a block by ID
 //! - `block_update` - Update a block
 //! - `block_delete` - Delete a block
+//! - `block_delete_batch` - Delete several blocks and their media files
+//! - `block_list_unconnected` - List blocks that are in no channel
 
 use garden_core::models::{Block, BlockId, BlockUpdate, NewBlock};
 use tauri::State;
@@ -173,6 +175,53 @@ pub async fn block_delete(state: State<'_, AppState>, id: BlockId) -> CommandRes
     state
         .service()
         .delete_block(&id)
+        .await
+        .map_err(TauriError::from)
+}
+
+/// Delete several blocks for good, with their media files.
+///
+/// Nothing is deleted if one of the blocks does not exist. A media file
+/// that cannot be removed is logged and left behind; the block is still
+/// deleted.
+///
+/// # Errors
+///
+/// - `BLOCK_NOT_FOUND` if a block does not exist (nothing is deleted)
+/// - `DATABASE_ERROR` for storage failures
+#[tauri::command]
+#[instrument(skip(state, ids), fields(count = ids.len()))]
+pub async fn block_delete_batch(
+    state: State<'_, AppState>,
+    ids: Vec<BlockId>,
+) -> CommandResult<()> {
+    let deleted = state
+        .service()
+        .delete_blocks(&ids)
+        .await
+        .map_err(TauriError::from)?;
+
+    for block in &deleted {
+        if let Some(file_path) = block.content.file_path() {
+            if let Err(e) = state.media_service().delete(file_path).await {
+                tracing::warn!(path = %file_path, error = %e, "could not delete media file");
+            }
+        }
+    }
+    Ok(())
+}
+
+/// List every block that is in no channel, newest first.
+///
+/// # Errors
+///
+/// - `DATABASE_ERROR` for storage failures
+#[tauri::command]
+#[instrument(skip(state))]
+pub async fn block_list_unconnected(state: State<'_, AppState>) -> CommandResult<Vec<Block>> {
+    state
+        .service()
+        .get_unconnected_blocks()
         .await
         .map_err(TauriError::from)
 }

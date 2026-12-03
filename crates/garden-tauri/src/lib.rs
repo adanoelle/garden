@@ -64,18 +64,21 @@
 //! - `channel_delete` - Delete a channel
 //! - `channel_count` - Get total channel count
 //!
-//! ## Blocks (6)
+//! ## Blocks (8)
 //! - `block_create` - Create a new block
 //! - `block_create_batch` - Create multiple blocks
 //! - `block_get` - Get a block by ID
 //! - `block_update` - Update a block
 //! - `block_update_batch` - Apply one metadata update to several blocks
 //! - `block_delete` - Delete a block
+//! - `block_delete_batch` - Delete several blocks and their media files
+//! - `block_list_unconnected` - List blocks that are in no channel
 //!
-//! ## Connections (8)
+//! ## Connections (9)
 //! - `connection_connect` - Connect a block to a channel
 //! - `connection_connect_batch` - Connect multiple blocks
 //! - `connection_disconnect` - Disconnect a block
+//! - `connection_add_blocks` - Add blocks to a channel, or move them
 //! - `connection_get` - Get a specific connection
 //! - `connection_get_blocks_in_channel` - Get blocks in a channel
 //! - `connection_get_blocks_with_positions` - Get blocks with positions

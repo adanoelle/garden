@@ -95,6 +95,21 @@ export class GardenHomePage extends GardenView {
         color: var(--garden-fg-muted);
       }
 
+      .unsorted-link {
+        font: inherit;
+        color: var(--garden-fg);
+        background: none;
+        border: none;
+        padding: 0;
+        text-decoration: underline;
+        cursor: pointer;
+      }
+
+      .unsorted-link:focus-visible {
+        outline: var(--garden-focus-ring);
+        outline-offset: 2px;
+      }
+
       /* Channel grid */
       .channel-grid {
         display: grid;
@@ -295,6 +310,10 @@ export class GardenHomePage extends GardenView {
 
   @property({ type: Array })
   channels: Channel[] = [];
+
+  /** How many blocks are in no channel */
+  @property({ type: Number })
+  unsortedCount = 0;
 
   @state()
   private _channelsWithBlocks: ChannelWithBlocks[] = [];
@@ -521,6 +540,10 @@ export class GardenHomePage extends GardenView {
     }
   };
 
+  private _openUnsorted = () => {
+    this.emit('unsorted-selected', {});
+  };
+
   private handleChannelClick(channel: Channel) {
     this.emit('channel-selected', { id: channel.id });
   }
@@ -604,6 +627,12 @@ export class GardenHomePage extends GardenView {
 
       <div class="stats">
         ${this.channels.length} channel${this.channels.length !== 1 ? 's' : ''} · ${totalBlocks} block${totalBlocks !== 1 ? 's' : ''} · Press / to search
+        ${this.unsortedCount > 0
+          ? html` ·
+              <button class="unsorted-link" @click=${this._openUnsorted}>
+                ${this.unsortedCount} unsorted
+              </button>`
+          : nothing}
       </div>
 
       ${this._loading
@@ -689,7 +718,7 @@ export class GardenHomePage extends GardenView {
       <garden-confirm-modal
         ?open=${this._deleteConfirmOpen}
         modalTitle="Delete Channel"
-        message="Are you sure you want to delete "
+        message="Blocks that are in no other channel go to Unsorted. Delete "
         .itemName=${this._channelToDelete?.title ?? ''}
         confirmText="Delete"
         @garden:confirm=${this._handleDeleteConfirm}

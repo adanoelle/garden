@@ -16,7 +16,9 @@ import type {
   MediaSubtype,
   ImportFormValues,
   MetadataValues,
+  PickableChannel,
 } from '@garden/components';
+import { listAllChannels, errorText } from '../lib/sorting.js';
 import { appDataDir } from '@tauri-apps/api/path';
 
 // Import components for side effects
@@ -317,8 +319,22 @@ export class GardenChannelPage extends GardenView {
   @property({ type: Array })
   blocks: Block[] = [];
 
+  /** Show the blocks that are in no channel, instead of a channel. */
+  @property({ type: Boolean })
+  unsorted = false;
+
   @state()
   private error: string | null = null;
+
+  /** The channel picker: closed, adding to a channel, or moving to one */
+  @state()
+  private _picking: 'add' | 'move' | null = null;
+
+  @state()
+  private _pickerChannels: PickableChannel[] = [];
+
+  @state()
+  private _deleteConfirmOpen = false;
 
   @state()
   private currentPage = 1;
@@ -378,7 +394,7 @@ export class GardenChannelPage extends GardenView {
     if (this._isInputFocused()) return;
 
     // Super+N to open import modal
-    if ((e.metaKey || e.ctrlKey) && e.key === 'n') {
+    if (!this.unsorted && (e.metaKey || e.ctrlKey) && e.key === 'n') {
       e.preventDefault();
       this._openImportModal();
     }
@@ -580,6 +596,9 @@ export class GardenChannelPage extends GardenView {
         this._stopSelecting();
       }
     }
+    if (changedProperties.has('unsorted') && changedProperties.get('unsorted') !== undefined) {
+      this._stopSelecting();
+    }
   }
 
   private _startSelecting = () => {
@@ -590,6 +609,82 @@ export class GardenChannelPage extends GardenView {
     this._selecting = false;
     this._selected = new Set();
     this._sourceModalOpen = false;
+    this._picking = null;
+    this._deleteConfirmOpen = false;
+  };
+
+  private _openAddPicker = () => this._openPicker('add');
+  private _openMovePicker = () => this._openPicker('move');
+
+  private async _openPicker(mode: 'add' | 'move') {
+    if (this._selectedIds.length === 0) return;
+    try {
+      const channels = await listAllChannels();
+      this._pickerChannels = channels
+        .filter((c) => c.id !== this.channel?.id)
+        .map((c) => ({ id: c.id, title: c.title }));
+      this._picking = mode;
+    } catch (e) {
+      this.error = errorText(e);
+    }
+  }
+
+  private _closePicker = () => {
+    this._picking = null;
+  };
+
+  private _handleChannelPick = (e: CustomEvent<{ channelId: string }>) => {
+    this._putSelectedInto(e.detail.channelId);
+  };
+
+  private _handleChannelPickNew = async (e: CustomEvent<{ title: string }>) => {
+    try {
+      const channel = await garden.channels.create({ title: e.detail.title, description: null });
+      await this._putSelectedInto(channel.id);
+    } catch (err) {
+      this._picking = null;
+      this.error = errorText(err);
+    }
+  };
+
+  /** Add the picked blocks to a channel; when moving, take them out of this one. */
+  private async _putSelectedInto(channelId: string) {
+    const ids = this._selectedIds;
+    const from = this._picking === 'move' ? this.channel?.id : undefined;
+    this._picking = null;
+    if (ids.length === 0) return;
+
+    try {
+      await garden.connections.addBlocks(ids, channelId, from);
+      this.error = null;
+      this._stopSelecting();
+      this.emit('blocks-updated', { ids });
+    } catch (e) {
+      this.error = errorText(e);
+    }
+  }
+
+  private _openDeleteConfirm = () => {
+    if (this._selectedIds.length > 0) this._deleteConfirmOpen = true;
+  };
+
+  private _closeDeleteConfirm = () => {
+    this._deleteConfirmOpen = false;
+  };
+
+  private _handleDeleteConfirm = async () => {
+    const ids = this._selectedIds;
+    this._deleteConfirmOpen = false;
+    if (ids.length === 0) return;
+
+    try {
+      await garden.blocks.deleteBatch(ids);
+      this.error = null;
+      this._stopSelecting();
+      this.emit('blocks-updated', { ids });
+    } catch (e) {
+      this.error = errorText(e);
+    }
   };
 
   private _toggleSelected(id: string) {
@@ -724,9 +819,12 @@ export class GardenChannelPage extends GardenView {
   }
 
   override render() {
-    if (!this.channel) {
+    if (!this.channel && !this.unsorted) {
       return html`<div class="error">Channel not found</div>`;
     }
+    const title = this.channel?.title ?? 'Unsorted';
+    const count = this._selectedIds.length;
+    const plural = count === 1 ? '' : 's';
 
     return html`
       ${this.error ? html`<div class="error">${this.error}</div>` : null}
@@ -736,7 +834,7 @@ export class GardenChannelPage extends GardenView {
           <h1 class="breadcrumb">
             <span class="breadcrumb-link" @click=${this.handleBack}>Garden</span>
             <span class="breadcrumb-separator">/</span>
-            <span class="breadcrumb-current">${this.channel.title}</span>
+            <span class="breadcrumb-current">${title}</span>
           </h1>
           <div class="header-actions">
             ${this._selecting
@@ -754,6 +852,28 @@ export class GardenChannelPage extends GardenView {
                   >
                     Set source
                   </garden-button>
+                  <garden-button size="sm" ?disabled=${count === 0} @click=${this._openAddPicker}>
+                    Add to
+                  </garden-button>
+                  ${this.unsorted
+                    ? nothing
+                    : html`
+                        <garden-button
+                          size="sm"
+                          ?disabled=${count === 0}
+                          @click=${this._openMovePicker}
+                        >
+                          Move to
+                        </garden-button>
+                      `}
+                  <garden-button
+                    variant="ghost"
+                    size="sm"
+                    ?disabled=${count === 0}
+                    @click=${this._openDeleteConfirm}
+                  >
+                    Delete
+                  </garden-button>
                   <garden-button variant="ghost" size="sm" @click=${this._stopSelecting}>
                     Done
                   </garden-button>
@@ -766,19 +886,28 @@ export class GardenChannelPage extends GardenView {
                         </garden-button>
                       `
                     : nothing}
-                  <button
-                    class="add-button"
-                    @click=${this._openImportModal}
-                    aria-label="Add block (⌘N)"
-                    title="Add block (⌘N)"
-                  >
-                    +
-                  </button>
+                  ${this.unsorted
+                    ? nothing
+                    : html`
+                        <button
+                          class="add-button"
+                          @click=${this._openImportModal}
+                          aria-label="Add block (Ctrl+N)"
+                          title="Add block (Ctrl+N)"
+                        >
+                          +
+                        </button>
+                      `}
                 `}
           </div>
         </div>
-        ${this.channel.description
+        ${this.channel?.description
           ? html`<p class="description">${this.channel.description}</p>`
+          : null}
+        ${this.unsorted
+          ? html`<p class="description">
+              Blocks that are in no channel. Add them to one, or delete them.
+            </p>`
           : null}
       </div>
 
@@ -815,31 +944,62 @@ export class GardenChannelPage extends GardenView {
                 ${this.renderBlockCard(block)}
                 <div class="card-footer">
                   <span>${this.formatDate(block.created_at)}</span>
-                  <garden-button
-                    variant="ghost"
-                    size="sm"
-                    @click=${(e: Event) => this._openRemoveConfirm(block, e)}
-                  >
-                    Remove
-                  </garden-button>
+                  ${this.unsorted
+                    ? nothing
+                    : html`
+                        <garden-button
+                          variant="ghost"
+                          size="sm"
+                          @click=${(e: Event) => this._openRemoveConfirm(block, e)}
+                        >
+                          Remove
+                        </garden-button>
+                      `}
                 </div>
               </div>
             `
           )}
           <div slot="empty" class="empty-slot">
-            <span>No blocks in this channel yet</span>
-            <span>Press ⌘N or click + to add one</span>
+            ${this.unsorted
+              ? html`<span>Nothing unsorted</span>`
+              : html`
+                  <span>No blocks in this channel yet</span>
+                  <span>Press Ctrl+N or click + to add one</span>
+                `}
           </div>
         </garden-grid>
       </div>
 
-      <garden-import-modal
-        .open=${this._importModalOpen}
-        .channelId=${this.channel.id}
-        .channelTitle=${this.channel.title}
-        @garden:modal-close=${this._closeImportModal}
-        @garden:import=${this._handleImport}
-      ></garden-import-modal>
+      ${this.channel
+        ? html`
+            <garden-import-modal
+              .open=${this._importModalOpen}
+              .channelId=${this.channel.id}
+              .channelTitle=${this.channel.title}
+              @garden:modal-close=${this._closeImportModal}
+              @garden:import=${this._handleImport}
+            ></garden-import-modal>
+          `
+        : nothing}
+
+      <garden-channel-picker
+        ?open=${this._picking !== null}
+        .channels=${this._pickerChannels}
+        modalTitle=${`${this._picking === 'move' ? 'Move' : 'Add'} ${count} Block${plural} to`}
+        @garden:channel-pick=${this._handleChannelPick}
+        @garden:channel-pick-new=${this._handleChannelPickNew}
+        @garden:modal-close=${this._closePicker}
+      ></garden-channel-picker>
+
+      <garden-confirm-modal
+        ?open=${this._deleteConfirmOpen}
+        modalTitle=${`Delete ${count} Block${plural}`}
+        message=${`Delete ${count === 1 ? 'this block' : `these ${count} blocks`} from Garden for good, from every channel? Scans in the imported folder are kept.`}
+        confirmText="Delete"
+        @garden:confirm=${this._handleDeleteConfirm}
+        @garden:cancel=${this._closeDeleteConfirm}
+        @garden:modal-close=${this._closeDeleteConfirm}
+      ></garden-confirm-modal>
 
       <garden-metadata-modal
         ?open=${this._sourceModalOpen}
@@ -853,7 +1013,7 @@ export class GardenChannelPage extends GardenView {
       <garden-confirm-modal
         ?open=${this._removeConfirmOpen}
         modalTitle="Remove Block"
-        message="Remove this block from the channel? "
+        message="Remove this block from the channel? If it is in no other channel, it goes to Unsorted. "
         .itemName=${this._blockToRemove ? this._getBlockDisplayName(this._blockToRemove) : ''}
         confirmText="Remove"
         @garden:confirm=${this._handleRemoveConfirm}
