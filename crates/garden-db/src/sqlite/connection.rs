@@ -145,6 +145,29 @@ impl ConnectionRepository for SqliteConnectionRepository {
         Ok(result)
     }
 
+    #[instrument(skip(self), err)]
+    async fn get_unconnected_blocks(&self) -> RepoResult<Vec<Block>> {
+        let rows = sqlx::query_as::<_, BlockWithPositionRow>(
+            r#"
+            SELECT
+                b.id, b.content_type, b.content_json, b.created_at, b.updated_at,
+                b.source_url, b.source_title, b.creator, b.original_date, b.notes,
+                b.source_page, b.source_place,
+                0 AS position
+            FROM blocks b
+            WHERE NOT EXISTS (SELECT 1 FROM connections c WHERE c.block_id = b.id)
+            ORDER BY b.created_at DESC
+            "#,
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(crate::error::DbError::from)?;
+
+        rows.into_iter()
+            .map(|r| r.into_block_with_position().map(|(block, _)| block))
+            .collect()
+    }
+
     #[instrument(skip(self), fields(block_id = %block_id.0))]
     async fn get_channels_for_block(&self, block_id: &BlockId) -> RepoResult<Vec<Channel>> {
         let rows = sqlx::query_as::<_, ChannelRow>(

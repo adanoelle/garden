@@ -264,6 +264,24 @@ where
         Ok(())
     }
 
+    /// Delete several blocks, and return them as they were.
+    ///
+    /// Every block is looked up first, so nothing is deleted if one of them
+    /// is missing. The caller uses the returned blocks to remove their media
+    /// files.
+    #[instrument(skip(self, ids), fields(count = ids.len()))]
+    pub async fn delete_blocks(&self, ids: &[BlockId]) -> DomainResult<Vec<Block>> {
+        let mut blocks = Vec::with_capacity(ids.len());
+        for id in ids {
+            blocks.push(self.get_block(id).await?);
+        }
+        for id in ids {
+            self.blocks.delete(id).await?;
+        }
+        info!("Blocks deleted");
+        Ok(blocks)
+    }
+
     /// Validate block content using the centralized validation module.
     fn validate_content(content: &BlockContent) -> DomainResult<()> {
         crate::validation::validate_block_content(content)
@@ -372,6 +390,72 @@ where
         }
 
         Ok(result)
+    }
+
+    /// Put blocks into a channel, and optionally take them out of another.
+    ///
+    /// Blocks already in `to` are left where they are. With `remove_from`,
+    /// this moves the blocks: they are added to `to` first and only then
+    /// removed from the other channel, so a failure part-way leaves a block
+    /// in both channels and never in neither.
+    ///
+    /// Returns how many blocks were newly added to `to`.
+    #[instrument(skip(self, block_ids), fields(count = block_ids.len(), channel_id = %to.0))]
+    pub async fn add_blocks_to_channel(
+        &self,
+        block_ids: &[BlockId],
+        to: &ChannelId,
+        remove_from: Option<&ChannelId>,
+    ) -> DomainResult<usize> {
+        let _ = self.get_channel(to).await?;
+        if let Some(from) = remove_from {
+            if from == to {
+                return Err(DomainError::InvalidInput(
+                    "cannot move blocks into the channel they are in".to_string(),
+                ));
+            }
+            let _ = self.get_channel(from).await?;
+        }
+
+        let mut missing = Vec::new();
+        for block_id in block_ids {
+            let _ = self.get_block(block_id).await?;
+            let connected = self.connections.get_connection(block_id, to).await?;
+            if connected.is_none() && !missing.contains(block_id) {
+                missing.push(block_id.clone());
+            }
+        }
+
+        if !missing.is_empty() {
+            let start = self.connections.next_position(to).await?;
+            let conns: Vec<_> = missing
+                .iter()
+                .enumerate()
+                .map(|(i, block_id)| (block_id.clone(), to.clone(), start + i as i32))
+                .collect();
+            self.connections.connect_batch(&conns).await?;
+        }
+
+        if let Some(from) = remove_from {
+            for block_id in block_ids {
+                if self
+                    .connections
+                    .get_connection(block_id, from)
+                    .await?
+                    .is_some()
+                {
+                    self.connections.disconnect(block_id, from).await?;
+                }
+            }
+        }
+
+        info!(added = missing.len(), "Blocks added to channel");
+        Ok(missing.len())
+    }
+
+    /// Get every block that is in no channel, newest first.
+    pub async fn get_unconnected_blocks(&self) -> DomainResult<Vec<Block>> {
+        Ok(self.connections.get_unconnected_blocks().await?)
     }
 
     /// Disconnect a block from a channel.
@@ -872,6 +956,140 @@ mod tests {
             .await;
 
         assert!(matches!(result, Err(DomainError::InvalidInput(_))));
+    }
+
+    fn new_channel(title: &str) -> NewChannel {
+        NewChannel {
+            title: title.to_string(),
+            description: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn add_blocks_to_channel_skips_blocks_already_there() {
+        let service = test_service();
+        let inbox = service.create_channel(new_channel("Inbox")).await.unwrap();
+        let birds = service.create_channel(new_channel("Birds")).await.unwrap();
+        let a = service.create_block(NewBlock::text("a")).await.unwrap();
+        let b = service.create_block(NewBlock::text("b")).await.unwrap();
+        for block in [&a, &b] {
+            service
+                .connect_block(&block.id, &inbox.id, None)
+                .await
+                .unwrap();
+        }
+        service.connect_block(&a.id, &birds.id, None).await.unwrap();
+
+        let added = service
+            .add_blocks_to_channel(&[a.id.clone(), b.id.clone()], &birds.id, None)
+            .await
+            .unwrap();
+
+        assert_eq!(added, 1);
+        assert_eq!(
+            service
+                .get_blocks_in_channel(&birds.id)
+                .await
+                .unwrap()
+                .len(),
+            2
+        );
+        // Without `remove_from`, the blocks stay where they were too.
+        assert_eq!(
+            service
+                .get_blocks_in_channel(&inbox.id)
+                .await
+                .unwrap()
+                .len(),
+            2
+        );
+    }
+
+    #[tokio::test]
+    async fn add_blocks_to_channel_can_move_them() {
+        let service = test_service();
+        let inbox = service.create_channel(new_channel("Inbox")).await.unwrap();
+        let birds = service.create_channel(new_channel("Birds")).await.unwrap();
+        let a = service.create_block(NewBlock::text("a")).await.unwrap();
+        let b = service.create_block(NewBlock::text("b")).await.unwrap();
+        for block in [&a, &b] {
+            service
+                .connect_block(&block.id, &inbox.id, None)
+                .await
+                .unwrap();
+        }
+
+        service
+            .add_blocks_to_channel(std::slice::from_ref(&a.id), &birds.id, Some(&inbox.id))
+            .await
+            .unwrap();
+
+        let in_birds = service.get_blocks_in_channel(&birds.id).await.unwrap();
+        let in_inbox = service.get_blocks_in_channel(&inbox.id).await.unwrap();
+        assert_eq!(in_birds.iter().map(|x| &x.id).collect::<Vec<_>>(), [&a.id]);
+        assert_eq!(in_inbox.iter().map(|x| &x.id).collect::<Vec<_>>(), [&b.id]);
+    }
+
+    #[tokio::test]
+    async fn add_blocks_to_channel_refuses_a_move_to_the_same_channel() {
+        let service = test_service();
+        let inbox = service.create_channel(new_channel("Inbox")).await.unwrap();
+        let a = service.create_block(NewBlock::text("a")).await.unwrap();
+        service.connect_block(&a.id, &inbox.id, None).await.unwrap();
+
+        let result = service
+            .add_blocks_to_channel(std::slice::from_ref(&a.id), &inbox.id, Some(&inbox.id))
+            .await;
+
+        assert!(matches!(result, Err(DomainError::InvalidInput(_))));
+        assert_eq!(
+            service
+                .get_blocks_in_channel(&inbox.id)
+                .await
+                .unwrap()
+                .len(),
+            1
+        );
+    }
+
+    #[tokio::test]
+    async fn unconnected_blocks_are_those_in_no_channel() {
+        let service = test_service();
+        let inbox = service.create_channel(new_channel("Inbox")).await.unwrap();
+        let kept = service.create_block(NewBlock::text("kept")).await.unwrap();
+        let loose = service.create_block(NewBlock::text("loose")).await.unwrap();
+        service
+            .connect_block(&kept.id, &inbox.id, None)
+            .await
+            .unwrap();
+
+        let unconnected = service.get_unconnected_blocks().await.unwrap();
+        assert_eq!(
+            unconnected.iter().map(|x| &x.id).collect::<Vec<_>>(),
+            [&loose.id]
+        );
+
+        // Taking a block out of its last channel makes it unconnected.
+        service.disconnect_block(&kept.id, &inbox.id).await.unwrap();
+        assert_eq!(service.get_unconnected_blocks().await.unwrap().len(), 2);
+    }
+
+    #[tokio::test]
+    async fn delete_blocks_deletes_nothing_if_one_is_missing() {
+        let service = test_service();
+        let a = service.create_block(NewBlock::text("a")).await.unwrap();
+
+        let result = service.delete_blocks(&[a.id.clone(), BlockId::new()]).await;
+
+        assert!(matches!(result, Err(DomainError::BlockNotFound(_))));
+        assert!(service.get_block(&a.id).await.is_ok());
+
+        let deleted = service
+            .delete_blocks(std::slice::from_ref(&a.id))
+            .await
+            .unwrap();
+        assert_eq!(deleted.len(), 1);
+        assert!(service.get_block(&a.id).await.is_err());
     }
 
     #[tokio::test]

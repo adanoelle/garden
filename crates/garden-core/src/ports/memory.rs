@@ -398,6 +398,25 @@ impl ConnectionRepository for InMemoryConnectionRepository {
         Ok(result)
     }
 
+    async fn get_unconnected_blocks(&self) -> RepoResult<Vec<Block>> {
+        let connections = self
+            .connections
+            .read()
+            .map_err(|_| RepoError::Database("lock poisoned".into()))?;
+        let blocks = self
+            .blocks
+            .read()
+            .map_err(|_| RepoError::Database("lock poisoned".into()))?;
+
+        let mut result: Vec<_> = blocks
+            .values()
+            .filter(|b| !connections.iter().any(|c| c.block_id == b.id))
+            .cloned()
+            .collect();
+        result.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+        Ok(result)
+    }
+
     async fn get_channels_for_block(&self, block_id: &BlockId) -> RepoResult<Vec<Channel>> {
         let connections = self
             .connections

@@ -16,6 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Source fields for things found in print: a block can record the page and
   the place its source was found. A source title now shows without a URL.
 - Select several blocks in a channel and set their source in one step.
+- Sort blocks into channels: **Add to** and **Move to** for a selection, and
+  **Add to channel** on a block's page. A channel can be made from the
+  picker by typing a new name.
+- **Unsorted**: a view of the blocks that are in no channel, linked from the
+  home page whenever there are any.
+- Delete blocks for good, one at a time or as a selection. Their media
+  files are removed; scans kept in the inbox's `imported` folder are not.
 
 ### Fixed
 

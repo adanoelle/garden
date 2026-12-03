@@ -74,6 +74,9 @@ pub trait ConnectionRepository: Send + Sync {
     /// Get all channels that a block is connected to.
     async fn get_channels_for_block(&self, block_id: &BlockId) -> RepoResult<Vec<Channel>>;
 
+    /// Get every block that is in no channel, newest first.
+    async fn get_unconnected_blocks(&self) -> RepoResult<Vec<Block>>;
+
     /// Get a specific connection.
     async fn get_connection(
         &self,

@@ -216,6 +216,43 @@ async fn block_update() {
 }
 
 #[tokio::test]
+async fn unconnected_blocks_lists_blocks_in_no_channel() {
+    let db = setup_db().await;
+    let blocks = db.block_repository();
+    let channels = db.channel_repository();
+    let connections = db.connection_repository();
+
+    let channel = Channel::new("Ornament");
+    channels.create(&channel).await.expect("Failed to create");
+    let kept = Block::text("kept");
+    let loose = Block::text("loose");
+    blocks.create(&kept).await.expect("Failed to create");
+    blocks.create(&loose).await.expect("Failed to create");
+    connections
+        .connect(&kept.id, &channel.id, 0)
+        .await
+        .expect("Failed to connect");
+
+    let unconnected = connections
+        .get_unconnected_blocks()
+        .await
+        .expect("Failed to list");
+    assert_eq!(unconnected.len(), 1);
+    assert_eq!(unconnected[0].id, loose.id);
+
+    // Deleting a channel leaves its blocks unconnected, not lost.
+    channels
+        .delete(&channel.id)
+        .await
+        .expect("Failed to delete");
+    let unconnected = connections
+        .get_unconnected_blocks()
+        .await
+        .expect("Failed to list");
+    assert_eq!(unconnected.len(), 2);
+}
+
+#[tokio::test]
 async fn block_source_page_and_place_round_trip() {
     let db = setup_db().await;
     let blocks = db.block_repository();

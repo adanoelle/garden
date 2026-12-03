@@ -111,6 +111,35 @@ pub async fn connection_disconnect(
         .map_err(TauriError::from)
 }
 
+/// Put blocks into a channel, and optionally take them out of another.
+///
+/// Blocks already in the channel are skipped. With `remove_from`, this is a
+/// move.
+///
+/// # Returns
+///
+/// How many blocks were newly added to the channel.
+///
+/// # Errors
+///
+/// - `BLOCK_NOT_FOUND` / `CHANNEL_NOT_FOUND` if something does not exist
+/// - `INVALID_INPUT` if `remove_from` is the same channel
+/// - `DATABASE_ERROR` for storage failures
+#[tauri::command]
+#[instrument(skip(state, block_ids), fields(count = block_ids.len(), channel_id = %channel_id.0))]
+pub async fn connection_add_blocks(
+    state: State<'_, AppState>,
+    block_ids: Vec<BlockId>,
+    channel_id: ChannelId,
+    remove_from: Option<ChannelId>,
+) -> CommandResult<usize> {
+    state
+        .service()
+        .add_blocks_to_channel(&block_ids, &channel_id, remove_from.as_ref())
+        .await
+        .map_err(TauriError::from)
+}
+
 /// Get a specific connection.
 ///
 /// # Arguments
