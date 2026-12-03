@@ -68,13 +68,7 @@ export class GardenBlock extends GardenElement {
       }
 
       .control-btn:hover:not(:disabled) {
-        background-image: var(--garden-dither-50);
-        background-size: 2px 2px;
-        color: var(--garden-bg);
-        text-shadow:
-          0 0 2px var(--garden-fg),
-          0 0 4px var(--garden-fg),
-          0 0 6px var(--garden-fg);
+        background-color: var(--garden-bg-selected);
       }
 
       .control-btn:active:not(:disabled) {
@@ -90,8 +84,7 @@ export class GardenBlock extends GardenElement {
 
       /* Playing state indicator */
       :host([playing]) .block-header {
-        background-image: var(--garden-dither-25);
-        background-size: 4px 4px;
+        background-color: var(--garden-bg-hover);
       }
 
       /* Code area */
@@ -121,12 +114,7 @@ export class GardenBlock extends GardenElement {
 
       .block-textarea:focus {
         outline: none;
-        background-image: var(--garden-dither-50);
-        background-size: 2px 2px;
-        text-shadow:
-          0 0 2px var(--garden-bg),
-          0 0 4px var(--garden-bg),
-          0 0 6px var(--garden-bg);
+        background-color: var(--garden-bg-selected);
       }
 
       /* Error state */

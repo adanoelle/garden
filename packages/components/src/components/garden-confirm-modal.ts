@@ -21,14 +21,12 @@ export class GardenConfirmModal extends GardenElement {
         display: contents;
       }
 
-      /* Backdrop overlay with dither */
+      /* Backdrop overlay */
       .backdrop {
         position: fixed;
         inset: 0;
         z-index: 100;
         background-color: color-mix(in srgb, var(--garden-bg) 70%, transparent);
-        background-image: var(--garden-dither-25);
-        background-size: 4px 4px;
       }
 
       /* Modal container */
@@ -40,7 +38,7 @@ export class GardenConfirmModal extends GardenElement {
         z-index: 101;
 
         background-color: var(--garden-bg);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         padding: var(--garden-space-5);
 
         min-width: 300px;
@@ -112,7 +110,7 @@ export class GardenConfirmModal extends GardenElement {
       .danger-button {
         background: var(--garden-fg);
         color: var(--garden-bg);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         padding: var(--garden-space-2) var(--garden-space-3);
         font-family: var(--garden-font-mono);
         font-size: var(--garden-text-sm);
@@ -121,8 +119,7 @@ export class GardenConfirmModal extends GardenElement {
       }
 
       .danger-button:hover {
-        background-image: var(--garden-dither-50);
-        background-size: 2px 2px;
+        background-color: var(--garden-bg-selected);
       }
 
       .danger-button:focus-visible {

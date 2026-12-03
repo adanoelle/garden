@@ -51,7 +51,7 @@ export class GardenBlockPage extends GardenView {
       .header {
         margin-bottom: var(--garden-space-6);
         padding-bottom: var(--garden-space-4);
-        border-bottom: 1px solid var(--garden-fg);
+        border-bottom: 1px solid var(--garden-line);
       }
 
       .breadcrumb {
@@ -252,7 +252,7 @@ export class GardenBlockPage extends GardenView {
         display: flex;
         align-items: center;
         justify-content: center;
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         padding: var(--garden-space-6);
         background: var(--garden-bg);
       }
@@ -280,7 +280,7 @@ export class GardenBlockPage extends GardenView {
         right: var(--garden-space-4);
         z-index: 10000;
         background: var(--garden-bg);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         padding: var(--garden-space-2) var(--garden-space-3);
         cursor: pointer;
         font-family: inherit;

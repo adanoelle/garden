@@ -34,8 +34,6 @@ export class GardenChannelPicker extends GardenElement {
         inset: 0;
         z-index: 100;
         background-color: color-mix(in srgb, var(--garden-bg) 70%, transparent);
-        background-image: var(--garden-dither-25);
-        background-size: 4px 4px;
       }
 
       .modal {
@@ -46,7 +44,7 @@ export class GardenChannelPicker extends GardenElement {
         z-index: 101;
 
         background-color: var(--garden-bg);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         padding: var(--garden-space-6);
 
         width: 420px;
@@ -99,7 +97,7 @@ export class GardenChannelPicker extends GardenElement {
         font-size: var(--garden-text-base);
         color: var(--garden-fg);
         background: var(--garden-bg);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
       }
 
       .filter:focus {

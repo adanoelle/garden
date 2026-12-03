@@ -53,7 +53,7 @@ export class GardenBreadcrumb extends GardenElement {
 
         /* Visual - hollow by default */
         border-radius: 50%;
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         background: transparent;
         cursor: pointer;
         position: relative;
@@ -86,16 +86,14 @@ export class GardenBreadcrumb extends GardenElement {
         inset: -9px;
       }
 
-      /* Active dot - dithered fill on desktop */
+      /* Active dot - filled on desktop */
       .dot[data-active] {
-        background-image: var(--garden-dither-50);
-        background-size: 2px 2px;
+        background-color: var(--garden-bg-selected);
       }
 
-      /* Hover - subtle dither for non-active dots */
+      /* Hover - subtle fill for non-active dots */
       .dot:hover:not(:disabled):not([data-active]) {
-        background-image: var(--garden-dither-25);
-        background-size: 4px 4px;
+        background-color: var(--garden-bg-hover);
       }
 
       /* Focus visible */
@@ -206,7 +204,7 @@ export class GardenBreadcrumb extends GardenElement {
         transform: translateX(-50%);
         padding: var(--garden-space-1) var(--garden-space-2);
         background: var(--garden-bg);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         color: var(--garden-fg);
         font-size: var(--garden-text-xs);
         white-space: nowrap;

@@ -35,7 +35,7 @@ export class GardenTooltip extends GardenElement {
         position: absolute;
         padding: var(--garden-space-1) var(--garden-space-2);
         background: var(--garden-bg);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         color: var(--garden-fg);
         font-size: var(--garden-text-xs);
         white-space: nowrap;

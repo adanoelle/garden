@@ -5,7 +5,7 @@ import { GardenElement } from '../GardenElement.js';
 /**
  * Garden modal component.
  *
- * A popup overlay with dithered backdrop for dialogs, notifications, and menus.
+ * A popup overlay with a veiled backdrop for dialogs, notifications, and menus.
  *
  * @slot - Main content
  * @slot header - Header content (optional)
@@ -31,10 +31,7 @@ export class GardenModal extends GardenElement {
         justify-content: center;
         padding: var(--garden-space-4);
 
-        /* Semi-transparent dithered overlay */
         background-color: color-mix(in srgb, var(--garden-bg) 70%, transparent);
-        background-image: var(--garden-dither-25);
-        background-size: 4px 4px;
 
         /* Animation */
         opacity: 0;
@@ -120,13 +117,7 @@ export class GardenModal extends GardenElement {
       }
 
       .close-btn:hover {
-        background-image: var(--garden-dither-50);
-        background-size: 2px 2px;
-        color: var(--garden-bg);
-        text-shadow:
-          0 0 2px var(--garden-fg),
-          0 0 4px var(--garden-fg),
-          0 0 6px var(--garden-fg);
+        background-color: var(--garden-bg-selected);
       }
 
       .close-btn:active {
