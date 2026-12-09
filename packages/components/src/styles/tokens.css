@@ -1,7 +1,7 @@
 /*
  * Garden Design Tokens
  * 
- * Color philosophy: Farrow & Ball inspired warm neutrals on a paper ground
+ * Color philosophy: Farrow & Ball inspired a toned, near-neutral paper ground
  * Linework: hairlines only; no textures, shadows or rounded corners
  * Interaction model: rest (clean) → hover (flat fill) → active (inversion)
  * Typography: Commit Mono throughout
@@ -22,20 +22,21 @@
   --garden-railings: #2d3748;        /* F&B Railings inspired - near black */
   
   /* Semantic mappings - light mode */
-  /* Semantic mappings - paper ground. A ladder from ground to ink:
+  /* Semantic mappings - toned, near-neutral paper, so that images are
+   * the brightest things on the page. A ladder from ground to ink:
    * bg, bg-hover, bg-subtle, bg-selected, line, fg-disabled, fg-muted, fg */
-  --garden-bg: var(--garden-pointing);
-  --garden-bg-hover: #eeebdf;
-  --garden-bg-subtle: #e9e4d6;
-  --garden-bg-selected: #ddd6c5;
-  --garden-bg-muted: var(--garden-skimming);
-  --garden-line: #bdb7aa;
-  --garden-fg-disabled: #988f83;
-  --garden-fg-muted: #655c52;
-  --garden-fg: var(--garden-railings);
+  --garden-bg: #cdcac4;
+  --garden-bg-hover: #c6c3bd;
+  --garden-bg-subtle: #c0bdb6;
+  --garden-bg-selected: #b6b2ab;
+  --garden-bg-muted: #b6b2ab;
+  --garden-line: #9e9a93;
+  --garden-fg-disabled: #85817a;
+  --garden-fg-muted: #55514c;
+  --garden-fg: #23201e;
   --garden-accent: var(--garden-hague);
   /* The one signal colour: marks state, never decoration */
-  --garden-signal: #3d5a80;
+  --garden-signal: #3d4f7a;
   
   /* =========================================================================
    * TYPOGRAPHY - Commit Mono

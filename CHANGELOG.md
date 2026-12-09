@@ -28,6 +28,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   flat fills.
 - Channel grid: equal square cells that show each block whole, with its
   number, title and source underneath. Newest first, 48 to a page.
+- Channel index: a second layout that lists a channel's blocks one to a
+  line, with number, kind, date added, title, source, page and where it was
+  found. The choice between grid and index is remembered.
+- Open a block in place from the index. A drawer shows the block, its notes
+  and its facts, with the actions from its page; the arrow keys move through
+  the list and Escape closes it.
+- The paper ground is toned, so images are the brightest things shown.
 - Delete blocks for good, one at a time or as a selection. Their media
   files are removed; scans kept in the inbox's `imported` folder are not.
 

@@ -25,19 +25,20 @@ This is the core pattern for ALL interactive components:
 
 ## Color Palette (Farrow & Ball inspired)
 
-Paper is the default ground whatever the system colour scheme. Neutrals form
+The ground is a toned, near-neutral paper, the same whatever the system
+colour scheme or desktop palette, so images are the brightest things shown. Neutrals form
 one ladder from ground to ink:
 
 ```css
---garden-bg: #f4f2e9;           /* Ground (F&B Pointing) */
---garden-bg-hover: #eeebdf;     /* Hover fill */
---garden-bg-subtle: #e9e4d6;    /* Placeholder fill */
---garden-bg-selected: #ddd6c5;  /* Selected item, focused control */
---garden-line: #bdb7aa;         /* Hairlines: frames, dividers, borders */
---garden-fg-disabled: #988f83;  /* Disabled text, empty cells */
---garden-fg-muted: #655c52;     /* Secondary text */
---garden-fg: #2d3748;           /* Ink (F&B Railings) */
---garden-signal: #3d5a80;       /* The one signal colour: state only */
+--garden-bg: #cdcac4;           /* Ground: toned, near-neutral paper */
+--garden-bg-hover: #c6c3bd;     /* Hover fill */
+--garden-bg-subtle: #c0bdb6;    /* Placeholder fill */
+--garden-bg-selected: #b6b2ab;  /* Selected item, focused control */
+--garden-line: #9e9a93;         /* Hairlines: frames, dividers, borders */
+--garden-fg-disabled: #85817a;  /* Disabled text, empty cells */
+--garden-fg-muted: #55514c;     /* Secondary text */
+--garden-fg: #23201e;           /* Ink */
+--garden-signal: #3d4f7a;       /* The one signal colour: state only */
 ```
 
 `data-theme="dark"` (or `.garden-dark`) switches to a green-tinted dark

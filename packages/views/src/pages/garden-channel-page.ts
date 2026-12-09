@@ -33,6 +33,19 @@ import '@garden/components';
  * - garden:blocks-updated: When a source was set for the selected blocks
  * - garden:navigate-block: When a block is clicked to view its detail page
  */
+type ChannelView = 'grid' | 'index';
+
+const VIEW_KEY = 'garden.channel-view';
+
+/** The layout last chosen, remembered between visits. */
+function readView(): ChannelView {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'index' ? 'index' : 'grid';
+  } catch {
+    return 'grid';
+  }
+}
+
 @customElement('garden-channel-page')
 export class GardenChannelPage extends GardenView {
   static override styles: CSSResultGroup = [
@@ -306,6 +319,195 @@ export class GardenChannelPage extends GardenView {
         outline-offset: 2px;
       }
 
+      /* View switch: grid or index */
+      .view-switch {
+        display: flex;
+        gap: var(--garden-space-1);
+        margin-right: var(--garden-space-3);
+      }
+
+      .view-tab,
+      .text-button {
+        font: inherit;
+        color: var(--garden-fg-muted);
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+      }
+
+      .view-tab {
+        padding: var(--garden-space-1) var(--garden-space-3);
+      }
+
+      .view-tab:hover {
+        color: var(--garden-fg);
+        background: var(--garden-bg-hover);
+      }
+
+      .view-tab[aria-pressed='true'] {
+        color: var(--garden-fg);
+        background: var(--garden-bg-selected);
+      }
+
+      .view-tab:focus-visible,
+      .text-button:focus-visible,
+      .row:focus-visible {
+        outline: var(--garden-focus-ring);
+        outline-offset: -2px;
+      }
+
+      /* Index: one line per block, with its source in columns */
+      .index-scroll {
+        overflow-x: auto;
+      }
+
+      .index {
+        min-width: 720px;
+      }
+
+      .index-head,
+      .row {
+        display: grid;
+        grid-template-columns:
+          3ch 3ch 10ch minmax(0, 2.2fr) minmax(0, 2fr) 6ch minmax(0, 1.1fr)
+          2ch;
+        gap: var(--garden-space-4);
+        padding: var(--garden-space-2);
+        align-items: baseline;
+      }
+
+      .index-head {
+        color: var(--garden-fg-muted);
+        border-bottom: 1px solid var(--garden-fg);
+      }
+
+      .row {
+        border-bottom: 1px solid var(--garden-line);
+        cursor: pointer;
+      }
+
+      .row:hover {
+        background: var(--garden-bg-hover);
+      }
+
+      .row.open,
+      .row.selected {
+        background: var(--garden-bg-selected);
+      }
+
+      .row > span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .row .dim {
+        color: var(--garden-fg-muted);
+      }
+
+      .row .none {
+        color: var(--garden-fg-disabled);
+      }
+
+      .row .mark {
+        color: var(--garden-signal);
+      }
+
+      /* A block opened in place, under its row */
+      .drawer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--garden-space-8);
+        padding: var(--garden-space-6) var(--garden-space-2) var(--garden-space-6)
+          calc(6ch + 2 * var(--garden-space-4) + var(--garden-space-2));
+        border-bottom: 1px solid var(--garden-fg);
+      }
+
+      .drawer-media {
+        flex: 0 1 320px;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--garden-space-2);
+      }
+
+      .drawer-media .cell {
+        aspect-ratio: auto;
+        min-height: 160px;
+        max-height: 60vh;
+        padding: 0;
+        border: 0;
+        justify-content: flex-start;
+        align-items: flex-start;
+      }
+
+      .drawer-media .cell img,
+      .drawer-media .cell video {
+        max-height: 60vh;
+        border: 1px solid var(--garden-line);
+      }
+
+      .drawer-body {
+        flex: 1 1 320px;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--garden-space-4);
+      }
+
+      .drawer-title {
+        margin: 0;
+        font-size: var(--garden-text-xl);
+        font-weight: 500;
+      }
+
+      .drawer-notes {
+        margin: 0;
+        max-width: 56ch;
+        white-space: pre-wrap;
+      }
+
+      .facts {
+        margin: 0;
+        display: grid;
+        grid-template-columns: 10ch minmax(0, 1fr);
+        gap: var(--garden-space-1) var(--garden-space-4);
+      }
+
+      .facts dt {
+        color: var(--garden-fg-muted);
+      }
+
+      .facts dd {
+        margin: 0;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
+      .drawer-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--garden-space-2);
+      }
+
+      .drawer-foot {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--garden-space-4);
+        margin-top: auto;
+        color: var(--garden-fg-muted);
+      }
+
+      .text-button {
+        padding: 0;
+      }
+
+      .text-button:hover {
+        color: var(--garden-fg);
+        text-decoration: underline;
+      }
+
       .pager {
         display: flex;
         align-items: center;
@@ -370,6 +572,14 @@ export class GardenChannelPage extends GardenView {
   @state()
   private appDataPath: string | null = null;
 
+  /** How the blocks are laid out: cells in a grid, or lines in an index */
+  @state()
+  private _view: ChannelView = readView();
+
+  /** The block opened in place in the index, if any */
+  @state()
+  private _openId: string | null = null;
+
   /** Select mode: clicking a card picks it instead of opening it */
   @state()
   private _selecting = false;
@@ -411,6 +621,19 @@ export class GardenChannelPage extends GardenView {
   private _handleGlobalKeydown(e: KeyboardEvent) {
     // Don't trigger when typing in inputs
     if (this._isInputFocused()) return;
+
+    if (this._openId && !this._dialogOpen) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        this._openId = null;
+        return;
+      }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        this._stepOpen(e.key === 'ArrowDown' ? 1 : -1);
+        return;
+      }
+    }
 
     // Super+N to open import modal
     if (!this.unsorted && (e.metaKey || e.ctrlKey) && e.key === 'n') {
@@ -613,11 +836,61 @@ export class GardenChannelPage extends GardenView {
       this._toggleSelected(block.id);
       return;
     }
+    if (this._view === 'index') {
+      this._openId = this._openId === block.id ? null : block.id;
+      return;
+    }
     this.emit('navigate-block', { blockId: block.id });
   };
 
+  private _setGridView = () => this._setView('grid');
+
+  private _setIndexView = () => this._setView('index');
+
+  private _setView(view: ChannelView) {
+    this._view = view;
+    this._openId = null;
+    try {
+      localStorage.setItem(VIEW_KEY, view);
+    } catch {
+      // Storage may be unavailable; the choice then lasts for this visit.
+    }
+  }
+
+  private _closeDrawer = () => {
+    this._openId = null;
+  };
+
+  private _openBlockPage = () => {
+    if (this._openId) this.emit('navigate-block', { blockId: this._openId });
+  };
+
+  /** Open the block before or after the open one, turning the page if needed. */
+  private _stepOpen(by: number) {
+    const ordered = this.orderedBlocks;
+    const at = ordered.findIndex(({ block }) => block.id === this._openId);
+    const next = ordered[at + by];
+    if (at < 0 || !next) return;
+    this._openId = next.block.id;
+    this.currentPage = Math.floor((at + by) / this.pageSize) + 1;
+  }
+
+  private get _dialogOpen(): boolean {
+    return (
+      this._picking !== null ||
+      this._deleteConfirmOpen ||
+      this._sourceModalOpen ||
+      this._removeConfirmOpen ||
+      this._importModalOpen
+    );
+  }
+
   /** IDs of the picked blocks that are still in the channel, in order. */
   private get _selectedIds(): string[] {
+    if (!this._selecting && this._openId) {
+      // The actions in an open drawer work on that one block.
+      return this.blocks.some((b) => b.id === this._openId) ? [this._openId] : [];
+    }
     return this.blocks.filter((b) => this._selected.has(b.id)).map((b) => b.id);
   }
 
@@ -627,7 +900,11 @@ export class GardenChannelPage extends GardenView {
       const previous = changedProperties.get('channel') as Channel | null | undefined;
       if (previous && previous.id !== this.channel?.id) {
         this._stopSelecting();
+        this._openId = null;
       }
+    }
+    if (changedProperties.has('blocks') && this._openId) {
+      if (!this.blocks.some((b) => b.id === this._openId)) this._openId = null;
     }
     if (changedProperties.has('unsorted') && changedProperties.get('unsorted') !== undefined) {
       this._stopSelecting();
@@ -636,6 +913,7 @@ export class GardenChannelPage extends GardenView {
 
   private _startSelecting = () => {
     this._selecting = true;
+    this._openId = null;
   };
 
   private _stopSelecting = () => {
@@ -844,6 +1122,138 @@ export class GardenChannelPage extends GardenView {
     return html`<div class="text-preview"><div class="text-preview-title">Block</div></div>`;
   }
 
+  private _renderPager() {
+    if (this.pageCount <= 1) return nothing;
+    return html`
+                  <nav class="pager" aria-label="Pages">
+                    <garden-button
+                      variant="ghost"
+                      size="sm"
+                      ?disabled=${this.currentPage <= 1}
+                      @click=${this._newerPage}
+                    >
+                      ← newer
+                    </garden-button>
+                    <span>${Math.min(this.currentPage, this.pageCount)} of ${this.pageCount}</span>
+                    <garden-button
+                      variant="ghost"
+                      size="sm"
+                      ?disabled=${this.currentPage >= this.pageCount}
+                      @click=${this._olderPage}
+                    >
+                      older →
+                    </garden-button>
+                  </nav>
+                `;
+  }
+
+  private _kind(block: Block): string {
+    const kinds: Record<string, string> = {
+      image: 'img',
+      text: 'txt',
+      link: 'url',
+      video: 'vid',
+      audio: 'aud',
+    };
+    return kinds[block.content.type] ?? '';
+  }
+
+  private _renderIndex() {
+    return html`
+      <div class="index-scroll">
+        <div class="index">
+          <div class="index-head" aria-hidden="true">
+            <span>no.</span><span>kind</span><span>added</span><span>title</span>
+            <span>source</span><span>page</span><span>found at</span><span></span>
+          </div>
+          <div role="list">
+            ${this.paginatedBlocks.map(({ block, num }) => {
+              const picked = this._selected.has(block.id);
+              const open = !this._selecting && this._openId === block.id;
+              return html`
+                <div role="listitem">
+                  <div
+                    class="row ${open ? 'open' : ''} ${picked ? 'selected' : ''}"
+                    role="button"
+                    tabindex="0"
+                    aria-expanded=${this._selecting ? nothing : String(open)}
+                    aria-pressed=${this._selecting ? String(picked) : nothing}
+                    @click=${() => this.handleBlockClick(block)}
+                    @keydown=${(e: KeyboardEvent) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        this.handleBlockClick(block);
+                      }
+                    }}
+                  >
+                    <span class="dim">${num === null ? '' : String(num).padStart(2, '0')}</span>
+                    <span class="dim">${this._kind(block)}</span>
+                    <span class="dim">${block.created_at.slice(0, 10)}</span>
+                    <span>${this._getBlockDisplayName(block)}</span>
+                    ${this._cell(block.source_title)} ${this._cell(block.source_page)}
+                    ${this._cell(block.source_place)}
+                    <span class="mark" aria-hidden="true">${picked ? '×' : ''}</span>
+                  </div>
+                  ${open ? this._renderDrawer(block) : nothing}
+                </div>
+              `;
+            })}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  /** An index cell: the value, or a faint dash when there is none. */
+  private _cell(value: string | null) {
+    return value ? html`<span>${value}</span>` : html`<span class="none">—</span>`;
+  }
+
+  private _renderDrawer(block: Block) {
+    const content = block.content;
+    const facts: [string, string | null][] = [
+      ['source', block.source_title],
+      ['by', block.creator],
+      ['dated', block.original_date],
+      ['page', block.source_page],
+      ['found at', block.source_place],
+      ['link', block.source_url ?? (content.type === 'link' ? content.url : null)],
+      ['added', this.formatDate(block.created_at)],
+    ];
+    return html`
+      <section class="drawer" aria-label=${this._getBlockDisplayName(block)}>
+        ${content.type === 'text'
+          ? nothing
+          : html`<div class="drawer-media"><div class="cell">${this.renderBlockCard(block)}</div></div>`}
+        <div class="drawer-body">
+          <h2 class="drawer-title">${this._getBlockDisplayName(block)}</h2>
+          ${content.type === 'text' ? html`<p class="drawer-notes">${content.body}</p>` : nothing}
+          ${block.notes ? html`<p class="drawer-notes">${block.notes}</p>` : nothing}
+          <dl class="facts">
+            ${facts
+              .filter(([, value]) => value)
+              .map(([label, value]) => html`<dt>${label}</dt><dd>${value}</dd>`)}
+          </dl>
+          <div class="drawer-actions">
+            <garden-button size="sm" @click=${this._openAddPicker}>Add to channel</garden-button>
+            ${this.unsorted
+              ? nothing
+              : html`<garden-button size="sm" @click=${this._openMovePicker}>Move</garden-button>`}
+            <garden-button size="sm" @click=${this._openSourceModal}>Set source</garden-button>
+            <garden-button size="sm" @click=${this._openBlockPage}>Open page</garden-button>
+            <garden-button variant="ghost" size="sm" @click=${this._openDeleteConfirm}>
+              Delete
+            </garden-button>
+          </div>
+          <div class="drawer-foot">
+            <span>↑ ↓ to move through the list</span>
+            <button class="text-button" @click=${this._closeDrawer}>close · esc</button>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
   override render() {
     if (!this.channel && !this.unsorted) {
       return html`<div class="error">Channel not found</div>`;
@@ -866,6 +1276,26 @@ export class GardenChannelPage extends GardenView {
             </span>
           </div>
           <div class="header-actions">
+            ${this.blocks.length > 0
+              ? html`
+                  <div class="view-switch" role="group" aria-label="Layout">
+                    <button
+                      class="view-tab"
+                      aria-pressed=${String(this._view === 'grid')}
+                      @click=${this._setGridView}
+                    >
+                      grid
+                    </button>
+                    <button
+                      class="view-tab"
+                      aria-pressed=${String(this._view === 'index')}
+                      @click=${this._setIndexView}
+                    >
+                      index
+                    </button>
+                  </div>
+                `
+              : nothing}
             ${this._selecting
               ? html`
                   <span class="selection-count">${this._selectedIds.length} selected</span>
@@ -951,7 +1381,9 @@ export class GardenChannelPage extends GardenView {
                   `}
             </div>
           `
-        : html`
+        : this._view === 'index'
+          ? this._renderIndex()
+          : html`
             <div class="grid" role="list">
               ${this.paginatedBlocks.map(({ block, num }) => {
                 const picked = this._selected.has(block.id);
@@ -1003,30 +1435,9 @@ export class GardenChannelPage extends GardenView {
                 `;
               })}
             </div>
-            ${this.pageCount > 1
-              ? html`
-                  <nav class="pager" aria-label="Pages">
-                    <garden-button
-                      variant="ghost"
-                      size="sm"
-                      ?disabled=${this.currentPage <= 1}
-                      @click=${this._newerPage}
-                    >
-                      ← newer
-                    </garden-button>
-                    <span>${Math.min(this.currentPage, this.pageCount)} of ${this.pageCount}</span>
-                    <garden-button
-                      variant="ghost"
-                      size="sm"
-                      ?disabled=${this.currentPage >= this.pageCount}
-                      @click=${this._olderPage}
-                    >
-                      older →
-                    </garden-button>
-                  </nav>
-                `
-              : nothing}
+            ${this._renderPager()}
           `}
+      ${this._view === 'index' && this.blocks.length > 0 ? this._renderPager() : nothing}
 
       ${this.channel
         ? html`
