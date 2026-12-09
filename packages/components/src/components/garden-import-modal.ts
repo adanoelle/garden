@@ -45,14 +45,12 @@ export class GardenImportModal extends GardenElement {
         display: contents;
       }
 
-      /* Backdrop overlay with dither */
+      /* Backdrop overlay */
       .backdrop {
         position: fixed;
         inset: 0;
         z-index: 100;
         background-color: color-mix(in srgb, var(--garden-bg) 70%, transparent);
-        background-image: var(--garden-dither-25);
-        background-size: 4px 4px;
       }
 
       /* Modal container - larger than metadata modal */
@@ -64,7 +62,7 @@ export class GardenImportModal extends GardenElement {
         z-index: 101;
 
         background-color: var(--garden-bg);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         padding: var(--garden-space-6);
 
         min-width: 600px;
@@ -128,7 +126,7 @@ export class GardenImportModal extends GardenElement {
         width: 100%;
         min-height: 80px;
         padding: var(--garden-space-3);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         background: var(--garden-bg);
         color: var(--garden-fg);
         font-family: var(--garden-font-mono);
@@ -275,7 +273,7 @@ export class GardenImportModal extends GardenElement {
       .field-input {
         width: 100%;
         padding: var(--garden-space-2);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         background: var(--garden-bg);
         color: var(--garden-fg);
         font-family: var(--garden-font-mono);

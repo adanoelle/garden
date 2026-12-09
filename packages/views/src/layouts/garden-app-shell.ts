@@ -1,4 +1,4 @@
-import { html, css, CSSResultGroup } from 'lit';
+import { html, css, nothing, CSSResultGroup } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { GardenView } from '../GardenView.js';
@@ -39,37 +39,124 @@ export class GardenAppShell extends GardenView {
         display: flex;
         flex-direction: column;
         min-height: 100vh;
+        box-sizing: border-box;
+        padding: var(--garden-space-3);
+        font-size: var(--garden-text-sm);
+      }
+
+      /* One hairline frame around the whole application */
+      .frame {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        border: 1px solid var(--garden-line);
       }
 
       header {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: var(--garden-space-4);
-        padding: var(--garden-space-3) var(--garden-space-4);
-        border-bottom: 1px solid var(--garden-fg);
+        gap: var(--garden-space-2) var(--garden-space-6);
+        padding: var(--garden-space-2) var(--garden-space-5);
+        border-bottom: 1px solid var(--garden-line);
       }
 
       .logo {
-        font-size: var(--garden-text-lg);
-        font-weight: 700;
-        text-decoration: none;
+        font-weight: 500;
         color: var(--garden-fg);
-        cursor: pointer;
-      }
-
-      .logo:hover {
-        text-decoration: underline;
       }
 
       nav {
         display: flex;
-        gap: var(--garden-space-3);
-        margin-left: auto;
+        flex-wrap: wrap;
+        gap: var(--garden-space-1);
+      }
+
+      .tab,
+      .side-link {
+        font: inherit;
+        color: var(--garden-fg-muted);
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+        text-align: left;
+      }
+
+      .tab {
+        padding: var(--garden-space-1) var(--garden-space-3);
+      }
+
+      .tab:hover,
+      .side-link:hover {
+        color: var(--garden-fg);
+        background: var(--garden-bg-hover);
+      }
+
+      .tab[aria-current='page'],
+      .side-link[aria-current='page'] {
+        color: var(--garden-fg);
+        background: var(--garden-bg-selected);
+      }
+
+      .tab:focus-visible,
+      .side-link:focus-visible {
+        outline: var(--garden-focus-ring);
+        outline-offset: -2px;
+      }
+
+      .body {
+        flex: 1;
+        display: flex;
+        flex-wrap: wrap;
+        min-height: 0;
+      }
+
+      aside {
+        flex: 1 1 200px;
+        max-width: 260px;
+        box-sizing: border-box;
+        padding: var(--garden-space-4) var(--garden-space-3) var(--garden-space-4)
+          var(--garden-space-5);
+        border-right: 1px solid var(--garden-line);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .side-title {
+        padding: 0 var(--garden-space-2) var(--garden-space-2);
+        font-weight: 500;
+      }
+
+      .side-link {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        padding: var(--garden-space-1) var(--garden-space-2);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .side-empty {
+        padding: var(--garden-space-1) var(--garden-space-2);
+        color: var(--garden-fg-disabled);
       }
 
       main {
-        flex: 1;
-        padding: var(--garden-space-4);
+        flex: 999 1 480px;
+        min-width: 0;
+        box-sizing: border-box;
+        padding: var(--garden-space-6) var(--garden-space-8) var(--garden-space-8);
+      }
+
+      @media (max-width: 640px) {
+        aside {
+          max-width: none;
+          border-right: 0;
+          border-bottom: 1px solid var(--garden-line);
+        }
       }
 
       .error {
@@ -270,10 +357,6 @@ export class GardenAppShell extends GardenView {
     }
   }
 
-  private handleLogoClick = () => {
-    this.navigateTo('home');
-  };
-
   private handleChannelCreated = async (_e: CustomEvent<{ channel: Channel }>) => {
     await this.loadInitialData();
   };
@@ -292,6 +375,10 @@ export class GardenAppShell extends GardenView {
     } else if (this.route.name === 'unsorted') {
       await this.loadUnsorted();
     }
+  };
+
+  private handleHomeSelected = () => {
+    this.navigateTo('home');
   };
 
   private handleUnsortedSelected = () => {
@@ -390,35 +477,68 @@ export class GardenAppShell extends GardenView {
     }
   };
 
-  private get showHeader(): boolean {
-    // All pages now have their own breadcrumb headers
-    return false;
+  /** The channel on show, or the one the open block was reached from. */
+  private get activeChannelId(): string | null {
+    if (this.route.name === 'channel') return this.route.id;
+    if (this.route.name === 'block') return this.sourceChannel?.id ?? null;
+    return null;
   }
 
   override render() {
+    const route = this.route.name;
+    const activeChannel = this.activeChannelId;
+    const onUnsorted = route === 'unsorted' || (route === 'block' && this.openedFromUnsorted);
+    const unsorted = this.unsortedBlocks.length;
+
     return html`
-      ${this.showHeader ? html`
+      <div class="frame">
         <header>
-          <span class="logo" @click=${this.handleLogoClick}>Garden</span>
-          <nav>
-            <garden-button
-              variant="ghost"
-              size="sm"
-              @click=${() => this.navigateTo('home')}
+          <span class="logo">garden</span>
+          <nav aria-label="Sections">
+            <button
+              class="tab"
+              aria-current=${route === 'home' ? 'page' : nothing}
+              @click=${this.handleHomeSelected}
             >
-              Channels
-            </garden-button>
+              channels
+            </button>
+            <button
+              class="tab"
+              aria-current=${onUnsorted ? 'page' : nothing}
+              @click=${this.handleUnsortedSelected}
+            >
+              unsorted${unsorted > 0 ? ` ${unsorted}` : ''}
+            </button>
           </nav>
         </header>
-      ` : null}
 
-      ${this.error ? html`<div class="error">${this.error}</div>` : null}
+        <div class="body">
+          <aside aria-label="Channels">
+            <div class="side-title">channels</div>
+            ${this.channels.length === 0
+              ? html`<div class="side-empty">none yet</div>`
+              : this.channels.map(
+                  (channel) => html`
+                    <button
+                      class="side-link"
+                      aria-current=${channel.id === activeChannel ? 'page' : nothing}
+                      title=${channel.title}
+                      @click=${() => this.navigateTo('channel', { id: channel.id })}
+                    >
+                      ${channel.title}
+                    </button>
+                  `
+                )}
+          </aside>
 
-      <main>
-        ${this.loading
-          ? html`<div class="loading">Loading...</div>`
-          : this.renderCurrentRoute()}
-      </main>
+          <main>
+            ${this.error ? html`<div class="error">${this.error}</div>` : null}
+            ${this.loading
+              ? html`<div class="loading">Loading...</div>`
+              : this.renderCurrentRoute()}
+          </main>
+        </div>
+      </div>
     `;
   }
 

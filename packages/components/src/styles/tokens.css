@@ -1,8 +1,9 @@
 /*
  * Garden Design Tokens
  * 
- * Color philosophy: Farrow & Ball inspired warm neutrals
- * Interaction model: rest (clean) → hover (dither texture) → active (inversion)
+ * Color philosophy: Farrow & Ball inspired warm neutrals on a paper ground
+ * Linework: hairlines only; no textures, shadows or rounded corners
+ * Interaction model: rest (clean) → hover (flat fill) → active (inversion)
  * Typography: Commit Mono throughout
  */
 
@@ -21,25 +22,20 @@
   --garden-railings: #2d3748;        /* F&B Railings inspired - near black */
   
   /* Semantic mappings - light mode */
+  /* Semantic mappings - paper ground. A ladder from ground to ink:
+   * bg, bg-hover, bg-subtle, bg-selected, line, fg-disabled, fg-muted, fg */
   --garden-bg: var(--garden-pointing);
-  --garden-bg-subtle: var(--garden-wimborne);
+  --garden-bg-hover: #eeebdf;
+  --garden-bg-subtle: #e9e4d6;
+  --garden-bg-selected: #ddd6c5;
   --garden-bg-muted: var(--garden-skimming);
+  --garden-line: #bdb7aa;
+  --garden-fg-disabled: #988f83;
+  --garden-fg-muted: #655c52;
   --garden-fg: var(--garden-railings);
-  --garden-fg-muted: var(--garden-moles-breath);
   --garden-accent: var(--garden-hague);
-  
-  /* =========================================================================
-   * DITHER PATTERNS - SVG data URIs for crisp scaling
-   * ========================================================================= */
-  
-  /* 25% density - subtle texture */
-  --garden-dither-25: url("data:image/svg+xml,%3Csvg width='4' height='4' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='0' y='0' width='1' height='1' fill='%232d3748'/%3E%3C/svg%3E");
-  
-  /* 50% density - balanced checkerboard */
-  --garden-dither-50: url("data:image/svg+xml,%3Csvg width='2' height='2' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='0' y='0' width='1' height='1' fill='%232d3748'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%232d3748'/%3E%3C/svg%3E");
-  
-  /* 75% density - heavy texture */
-  --garden-dither-75: url("data:image/svg+xml,%3Csvg width='4' height='4' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='0' y='0' width='4' height='4' fill='%232d3748'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%23f4f2e9'/%3E%3Crect x='3' y='3' width='1' height='1' fill='%23f4f2e9'/%3E%3C/svg%3E");
+  /* The one signal colour: marks state, never decoration */
+  --garden-signal: #3d5a80;
   
   /* =========================================================================
    * TYPOGRAPHY - Commit Mono
@@ -80,10 +76,10 @@
    * ========================================================================= */
   
   --garden-border-width: 1px;
-  --garden-border-color: var(--garden-fg);
+  --garden-border-color: var(--garden-line);
   --garden-radius-none: 0;
-  --garden-radius-sm: 2px;
-  --garden-radius-md: 4px;
+  --garden-radius-sm: 0;
+  --garden-radius-md: 0;
   
   /* =========================================================================
    * TRANSITIONS
@@ -109,7 +105,7 @@
    * ========================================================================= */
 
   --garden-density: full;
-  --garden-divider-color: var(--garden-fg-muted);
+  --garden-divider-color: var(--garden-line);
   --garden-divider-width: 1px;
 }
 
@@ -117,51 +113,23 @@
  * DARK MODE - Values defined once, applied in multiple contexts
  * ============================================================================= */
 
-/* Dark mode value definitions (stored for reuse) */
-:root {
-  --garden-dark-bg: var(--garden-railings);
-  --garden-dark-bg-subtle: #374151;
-  --garden-dark-bg-muted: var(--garden-moles-breath);
-  --garden-dark-fg: var(--garden-pointing);
-  --garden-dark-fg-muted: var(--garden-purbeck);
-  --garden-dark-accent: #93c5fd;
-
-  /* Inverted dither patterns for dark mode */
-  --garden-dark-dither-25: url("data:image/svg+xml,%3Csvg width='4' height='4' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='0' y='0' width='1' height='1' fill='%23f4f2e9'/%3E%3C/svg%3E");
-  --garden-dark-dither-50: url("data:image/svg+xml,%3Csvg width='2' height='2' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='0' y='0' width='1' height='1' fill='%23f4f2e9'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%23f4f2e9'/%3E%3C/svg%3E");
-  --garden-dark-dither-75: url("data:image/svg+xml,%3Csvg width='4' height='4' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='0' y='0' width='4' height='4' fill='%23f4f2e9'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%232d3748'/%3E%3Crect x='3' y='3' width='1' height='1' fill='%232d3748'/%3E%3C/svg%3E");
-}
-
+/* Dark ground: a green-tinted near-black. Used only when asked for with
+ * data-theme="dark" or .garden-dark; paper is the default whatever the
+ * system colour scheme. */
 /* Manual dark mode via attribute or class */
 [data-theme="dark"],
 .garden-dark {
-  --garden-bg: var(--garden-dark-bg);
-  --garden-bg-subtle: var(--garden-dark-bg-subtle);
-  --garden-bg-muted: var(--garden-dark-bg-muted);
-  --garden-fg: var(--garden-dark-fg);
-  --garden-fg-muted: var(--garden-dark-fg-muted);
-  --garden-accent: var(--garden-dark-accent);
-  --garden-dither-25: var(--garden-dark-dither-25);
-  --garden-dither-50: var(--garden-dark-dither-50);
-  --garden-dither-75: var(--garden-dark-dither-75);
-}
-
-/* =============================================================================
- * PREFERS COLOR SCHEME (auto dark mode)
- * ============================================================================= */
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --garden-bg: var(--garden-dark-bg);
-    --garden-bg-subtle: var(--garden-dark-bg-subtle);
-    --garden-bg-muted: var(--garden-dark-bg-muted);
-    --garden-fg: var(--garden-dark-fg);
-    --garden-fg-muted: var(--garden-dark-fg-muted);
-    --garden-accent: var(--garden-dark-accent);
-    --garden-dither-25: var(--garden-dark-dither-25);
-    --garden-dither-50: var(--garden-dark-dither-50);
-    --garden-dither-75: var(--garden-dark-dither-75);
-  }
+  --garden-bg: #14211d;
+  --garden-bg-hover: #1a2b26;
+  --garden-bg-subtle: #1e302a;
+  --garden-bg-selected: #2b463d;
+  --garden-bg-muted: #2b463d;
+  --garden-line: #3a4f47;
+  --garden-fg-disabled: #62766d;
+  --garden-fg-muted: #93a69d;
+  --garden-fg: #e4e7e1;
+  --garden-accent: #a5d6a7;
+  --garden-signal: #a5d6a7;
 }
 
 /* =============================================================================

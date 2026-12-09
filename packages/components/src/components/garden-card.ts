@@ -146,12 +146,7 @@ export class GardenCard extends GardenElement {
 
       /* Dither hover effect */
       .menu-button:hover {
-        background-image: var(--garden-dither-50);
-        background-size: 2px 2px;
-        color: var(--garden-bg);
-        text-shadow:
-          0 0 2px var(--garden-fg),
-          0 0 4px var(--garden-fg);
+        background-color: var(--garden-bg-selected);
       }
 
       .menu-button:active {

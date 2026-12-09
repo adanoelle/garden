@@ -39,49 +39,40 @@ export class GardenChannelPage extends GardenView {
     GardenView.sharedStyles,
     css`
       .header {
-        margin-bottom: var(--garden-space-4);
-        padding-bottom: var(--garden-space-4);
-        border-bottom: 1px solid var(--garden-fg);
+        margin-bottom: var(--garden-space-6);
       }
 
-      .breadcrumb {
-        display: flex;
-        align-items: center;
-        gap: var(--garden-space-2);
+      .title {
         margin: 0;
-        font-size: var(--garden-text-2xl);
-        font-weight: 700;
+        font-size: var(--garden-text-3xl);
+        font-weight: 500;
+        letter-spacing: -0.01em;
       }
 
-      .breadcrumb-link {
+      .meta {
         color: var(--garden-fg-muted);
-        cursor: pointer;
       }
 
-      .breadcrumb-link:hover {
-        color: var(--garden-fg);
-        text-decoration: underline;
-      }
-
-      .breadcrumb-separator {
-        color: var(--garden-fg-muted);
-        font-weight: 400;
-      }
-
-      .breadcrumb-current {
-        color: var(--garden-fg);
+      .title-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: var(--garden-space-2) var(--garden-space-6);
+        min-width: 0;
       }
 
       .description {
         color: var(--garden-fg-muted);
+        max-width: 62ch;
         margin-top: var(--garden-space-2);
         margin-bottom: 0;
       }
 
-      /* Header with breadcrumb and add button */
+      /* Header with title and actions */
       .header-row {
         display: flex;
-        align-items: flex-start;
+        flex-wrap: wrap;
+        align-items: baseline;
         justify-content: space-between;
         gap: var(--garden-space-3);
       }
@@ -131,10 +122,46 @@ export class GardenChannelPage extends GardenView {
         margin-right: var(--garden-space-2);
       }
 
-      /* A card picked in select mode */
-      .block-card.selected {
-        outline: 3px solid var(--garden-fg);
-        outline-offset: -3px;
+      /* Grid: equal square cells in rows, so the order reads left to right */
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+        gap: var(--garden-space-6) var(--garden-space-5);
+      }
+
+      .block-card {
+        display: flex;
+        flex-direction: column;
+        gap: var(--garden-space-2);
+        min-width: 0;
+        cursor: pointer;
+      }
+
+      .block-card:focus-visible {
+        outline: var(--garden-focus-ring);
+        outline-offset: 4px;
+      }
+
+      /* The cell holds the block whole; nothing is cropped */
+      .cell {
+        position: relative;
+        aspect-ratio: 1 / 1;
+        box-sizing: border-box;
+        padding: var(--garden-space-2);
+        border: 1px solid var(--garden-line);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+
+      .block-card:hover .cell {
+        background: var(--garden-bg-hover);
+      }
+
+      .block-card.selected .cell {
+        border-color: var(--garden-signal);
+        background: var(--garden-bg-hover);
       }
 
       .select-mark {
@@ -142,165 +169,157 @@ export class GardenChannelPage extends GardenView {
         top: var(--garden-space-2);
         left: var(--garden-space-2);
         z-index: 1;
-        width: 20px;
-        height: 20px;
+        width: 18px;
+        height: 18px;
         display: flex;
         align-items: center;
         justify-content: center;
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         background: var(--garden-bg);
-        color: var(--garden-fg);
-        font-family: var(--garden-font-mono);
+        color: var(--garden-bg);
         font-size: var(--garden-text-sm);
         line-height: 1;
       }
 
       .block-card.selected .select-mark {
-        background: var(--garden-fg);
-        color: var(--garden-bg);
+        border-color: var(--garden-signal);
+        background: var(--garden-signal);
       }
 
-      /* Grid section */
-      .grid-section {
-        margin-top: var(--garden-space-4);
+      .cell img,
+      .cell video {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
       }
 
-      /* Fixed-size block card */
-      .block-card {
-        position: relative;
-        cursor: pointer;
-        aspect-ratio: 4 / 3;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-        border: 1px solid var(--garden-fg);
-        background: var(--garden-bg);
-        transition: background-color var(--garden-duration-fast) var(--garden-ease-out);
+      .cell-loading {
+        color: var(--garden-fg-disabled);
       }
 
-      .block-card:hover {
-        background-image: var(--garden-dither-25);
-        background-size: 4px 4px;
-      }
-
-      .block-card:focus-visible {
-        outline: var(--garden-focus-ring);
-        outline-offset: 2px;
-      }
-
-      /* Media preview container - fills the card */
-      .media-preview {
-        flex: 1;
-        position: relative;
-        overflow: hidden;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: var(--garden-bg-subtle, var(--garden-skimming));
-      }
-
-      .media-preview img,
-      .media-preview video {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-      }
-
-      /* Title overlay for media blocks */
-      .media-title-overlay {
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        padding: var(--garden-space-2) var(--garden-space-3);
-        background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
-        color: white;
-        font-size: var(--garden-text-sm);
-        font-weight: 500;
-      }
-
-      /* Text/link content preview */
+      /* Text and link blocks get the same cell as a picture */
       .text-preview {
-        flex: 1;
-        padding: var(--garden-space-3);
+        align-self: stretch;
+        width: 100%;
         display: flex;
         flex-direction: column;
         overflow: hidden;
       }
 
       .text-preview-title {
-        font-weight: 700;
-        margin-bottom: var(--garden-space-2);
         display: -webkit-box;
-        -webkit-line-clamp: 2;
+        -webkit-line-clamp: 3;
         -webkit-box-orient: vertical;
         overflow: hidden;
       }
 
       .text-preview-body {
         flex: 1;
-        font-size: var(--garden-text-sm);
+        margin-top: var(--garden-space-2);
+        font-size: var(--garden-text-xs);
         color: var(--garden-fg-muted);
         white-space: pre-wrap;
         word-break: break-word;
-        display: -webkit-box;
-        -webkit-line-clamp: 4;
-        -webkit-box-orient: vertical;
         overflow: hidden;
       }
 
       .text-preview-url {
-        font-size: var(--garden-text-xs);
-        color: var(--garden-fg-muted);
-        text-decoration: underline;
-        word-break: break-all;
         margin-top: auto;
         padding-top: var(--garden-space-2);
+        font-size: var(--garden-text-xs);
+        color: var(--garden-fg-muted);
+        word-break: break-all;
       }
 
-      /* Audio preview */
       .audio-preview {
-        flex: 1;
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: center;
         gap: var(--garden-space-2);
-        background: var(--garden-bg-subtle, var(--garden-skimming));
-        padding: var(--garden-space-4);
+        color: var(--garden-fg-muted);
       }
 
       .audio-icon {
-        font-size: var(--garden-text-3xl);
-        opacity: 0.6;
+        font-size: var(--garden-text-2xl);
       }
 
-      .audio-title {
-        font-size: var(--garden-text-sm);
-        text-align: center;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
+      /* Caption beneath the cell: number and title, then the source */
+      .caption {
+        display: flex;
+        gap: var(--garden-space-2);
+        align-items: baseline;
       }
 
-      /* Card footer */
-      .card-footer {
-        padding: var(--garden-space-2) var(--garden-space-3);
-        font-size: var(--garden-text-xs);
+      .caption-num {
+        flex-shrink: 0;
+        min-width: 2ch;
         color: var(--garden-fg-muted);
-        border-top: 1px solid var(--garden-fg);
+      }
+
+      .caption-title,
+      .caption-source {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .caption-title {
+        flex: 1;
+      }
+
+      .caption-source-row {
         display: flex;
         justify-content: space-between;
+        gap: var(--garden-space-2);
+        font-size: var(--garden-text-xs);
+        color: var(--garden-fg-muted);
+      }
+
+      .caption-source-row.numbered {
+        padding-left: calc(2ch + var(--garden-space-2));
+      }
+
+      .remove-link {
+        flex-shrink: 0;
+        font: inherit;
+        color: var(--garden-fg-muted);
+        background: transparent;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        visibility: hidden;
+      }
+
+      .block-card:hover .remove-link,
+      .block-card:focus-within .remove-link {
+        visibility: visible;
+      }
+
+      .remove-link:hover {
+        color: var(--garden-fg);
+        text-decoration: underline;
+      }
+
+      .remove-link:focus-visible {
+        outline: var(--garden-focus-ring);
+        outline-offset: 2px;
+      }
+
+      .pager {
+        display: flex;
         align-items: center;
+        gap: var(--garden-space-4);
+        margin-top: var(--garden-space-6);
+        color: var(--garden-fg-muted);
       }
 
       .empty-slot {
         display: flex;
         flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: var(--garden-space-2);
+        gap: var(--garden-space-1);
+        padding: var(--garden-space-8) 0;
+        color: var(--garden-fg-muted);
       }
 
       .error {
@@ -366,7 +385,7 @@ export class GardenChannelPage extends GardenView {
    *  of this page does not reset what is being typed. */
   private readonly _emptySource = emptyMetadataValues();
 
-  private readonly pageSize = 9; // 3x3 grid per page
+  private readonly pageSize = 48;
 
   private _keydownHandler = this._handleGlobalKeydown.bind(this);
 
@@ -562,18 +581,32 @@ export class GardenChannelPage extends GardenView {
     return 'Block';
   }
 
-  private handleBack = () => {
-    this.goBack();
-  };
-
-  private handlePageChange = (e: CustomEvent<{ page: number }>) => {
-    this.currentPage = e.detail.page;
-  };
-
-  private get paginatedBlocks(): Block[] {
-    const start = (this.currentPage - 1) * this.pageSize;
-    return this.blocks.slice(start, start + this.pageSize);
+  /**
+   * The blocks in the order they are shown, newest first. A block in a
+   * channel carries its number there, counted from the first one added.
+   */
+  private get orderedBlocks(): { block: Block; num: number | null }[] {
+    if (this.unsorted) return this.blocks.map((block) => ({ block, num: null }));
+    return this.blocks.map((block, i) => ({ block, num: i + 1 })).reverse();
   }
+
+  private get pageCount(): number {
+    return Math.max(1, Math.ceil(this.blocks.length / this.pageSize));
+  }
+
+  private get paginatedBlocks(): { block: Block; num: number | null }[] {
+    const page = Math.min(this.currentPage, this.pageCount);
+    const start = (page - 1) * this.pageSize;
+    return this.orderedBlocks.slice(start, start + this.pageSize);
+  }
+
+  private _turnPage(by: number) {
+    this.currentPage = Math.min(this.pageCount, Math.max(1, this.currentPage + by));
+  }
+
+  private _newerPage = () => this._turnPage(-1);
+
+  private _olderPage = () => this._turnPage(1);
 
   private handleBlockClick = (block: Block) => {
     if (this._selecting) {
@@ -734,15 +767,14 @@ export class GardenChannelPage extends GardenView {
     }
   };
 
-  /** Caption for a media card: alt text, else the source and page. */
-  private _mediaCaption(block: Block, altText: string | null, fallback: string): string {
-    if (altText) return altText;
-    if (block.source_title) {
-      return block.source_page
-        ? `${block.source_title}, ${block.source_page}`
-        : block.source_title;
-    }
-    return fallback;
+  /** Where a block came from, for the line under its title. */
+  private _sourceLine(block: Block): string {
+    const parts: string[] = [];
+    const named = this._getBlockDisplayName(block) === block.source_title;
+    if (block.source_title && !named) parts.push(block.source_title);
+    if (block.source_page) parts.push(`p. ${block.source_page}`);
+    if (block.source_place) parts.push(block.source_place);
+    return parts.length > 0 ? parts.join(' · ') : this.formatDate(block.created_at);
   }
 
   private formatDate(dateStr: string): string {
@@ -760,32 +792,26 @@ export class GardenChannelPage extends GardenView {
     if (content.type === 'image') {
       const url = this.getMediaUrl(content.file_path);
       return html`
-        <div class="media-preview">
-          ${url
-            ? html`<img src=${url} alt=${content.alt_text || ''} loading="lazy" />`
-            : html`<span>Loading...</span>`}
-          <div class="media-title-overlay">${this._mediaCaption(block, content.alt_text, 'Image')}</div>
-        </div>
+        ${url
+          ? html`<img src=${url} alt=${content.alt_text || ''} loading="lazy" decoding="async" />`
+          : html`<span class="cell-loading">Loading...</span>`}
       `;
     }
 
     if (content.type === 'video') {
       const url = this.getMediaUrl(content.file_path);
       return html`
-        <div class="media-preview">
-          ${url
-            ? html`<video src=${url} muted preload="metadata"></video>`
-            : html`<span>Loading...</span>`}
-          <div class="media-title-overlay">${this._mediaCaption(block, content.alt_text, 'Video')}</div>
-        </div>
+        ${url
+          ? html`<video src=${url} muted preload="metadata"></video>`
+          : html`<span class="cell-loading">Loading...</span>`}
       `;
     }
 
     if (content.type === 'audio') {
       return html`
         <div class="audio-preview">
-          <span class="audio-icon">♫</span>
-          <span class="audio-title">${content.title || content.artist || 'Audio'}</span>
+          <span class="audio-icon" aria-hidden="true">♫</span>
+          <span>audio</span>
         </div>
       `;
     }
@@ -831,11 +857,14 @@ export class GardenChannelPage extends GardenView {
 
       <div class="header">
         <div class="header-row">
-          <h1 class="breadcrumb">
-            <span class="breadcrumb-link" @click=${this.handleBack}>Garden</span>
-            <span class="breadcrumb-separator">/</span>
-            <span class="breadcrumb-current">${title}</span>
-          </h1>
+          <div class="title-row">
+            <h1 class="title">${title}</h1>
+            <span class="meta">
+              ${this.blocks.length} block${this.blocks.length === 1 ? '' : 's'}${this.blocks.length > 1
+                ? ' · newest first'
+                : ''}
+            </span>
+          </div>
           <div class="header-actions">
             ${this._selecting
               ? html`
@@ -911,64 +940,93 @@ export class GardenChannelPage extends GardenView {
           : null}
       </div>
 
-      <div class="grid-section">
-        <garden-grid
-          columns="3"
-          gap="var(--garden-space-3)"
-          .total=${this.blocks.length}
-          .page=${this.currentPage}
-          .pageSize=${this.pageSize}
-          .fill=${this.pageSize}
-          @garden:page-change=${this.handlePageChange}
-        >
-          ${this.paginatedBlocks.map(
-            (block) => html`
-              <div
-                class="block-card ${this._selected.has(block.id) ? 'selected' : ''}"
-                @click=${() => this.handleBlockClick(block)}
-                role="button"
-                aria-pressed=${this._selecting ? String(this._selected.has(block.id)) : nothing}
-                tabindex="0"
-                @keydown=${(e: KeyboardEvent) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    this.handleBlockClick(block);
-                  }
-                }}
-              >
-                ${this._selecting
-                  ? html`<span class="select-mark" aria-hidden="true"
-                      >${this._selected.has(block.id) ? '×' : ''}</span
-                    >`
-                  : nothing}
-                ${this.renderBlockCard(block)}
-                <div class="card-footer">
-                  <span>${this.formatDate(block.created_at)}</span>
-                  ${this.unsorted
-                    ? nothing
-                    : html`
-                        <garden-button
-                          variant="ghost"
-                          size="sm"
-                          @click=${(e: Event) => this._openRemoveConfirm(block, e)}
-                        >
-                          Remove
-                        </garden-button>
-                      `}
-                </div>
-              </div>
-            `
-          )}
-          <div slot="empty" class="empty-slot">
-            ${this.unsorted
-              ? html`<span>Nothing unsorted</span>`
-              : html`
-                  <span>No blocks in this channel yet</span>
-                  <span>Press Ctrl+N or click + to add one</span>
-                `}
-          </div>
-        </garden-grid>
-      </div>
+      ${this.blocks.length === 0
+        ? html`
+            <div class="empty-slot">
+              ${this.unsorted
+                ? html`<span>Nothing unsorted</span>`
+                : html`
+                    <span>No blocks in this channel yet</span>
+                    <span>Press Ctrl+N or click + to add one</span>
+                  `}
+            </div>
+          `
+        : html`
+            <div class="grid" role="list">
+              ${this.paginatedBlocks.map(({ block, num }) => {
+                const picked = this._selected.has(block.id);
+                return html`
+                  <div role="listitem">
+                    <div
+                      class="block-card ${picked ? 'selected' : ''}"
+                      @click=${() => this.handleBlockClick(block)}
+                      role="button"
+                      aria-pressed=${this._selecting ? String(picked) : nothing}
+                      tabindex="0"
+                      @keydown=${(e: KeyboardEvent) => {
+                        if (e.target !== e.currentTarget) return;
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          this.handleBlockClick(block);
+                        }
+                      }}
+                    >
+                      <div class="cell">
+                        ${this._selecting
+                          ? html`<span class="select-mark" aria-hidden="true"
+                              >${picked ? '×' : ''}</span
+                            >`
+                          : nothing}
+                        ${this.renderBlockCard(block)}
+                      </div>
+                      <div class="caption">
+                        ${num === null
+                          ? nothing
+                          : html`<span class="caption-num">${String(num).padStart(2, '0')}</span>`}
+                        <span class="caption-title">${this._getBlockDisplayName(block)}</span>
+                      </div>
+                      <div class="caption-source-row ${num === null ? '' : 'numbered'}">
+                        <span class="caption-source">${this._sourceLine(block)}</span>
+                        ${this.unsorted || this._selecting
+                          ? nothing
+                          : html`
+                              <button
+                                class="remove-link"
+                                @click=${(e: Event) => this._openRemoveConfirm(block, e)}
+                              >
+                                remove
+                              </button>
+                            `}
+                      </div>
+                    </div>
+                  </div>
+                `;
+              })}
+            </div>
+            ${this.pageCount > 1
+              ? html`
+                  <nav class="pager" aria-label="Pages">
+                    <garden-button
+                      variant="ghost"
+                      size="sm"
+                      ?disabled=${this.currentPage <= 1}
+                      @click=${this._newerPage}
+                    >
+                      ← newer
+                    </garden-button>
+                    <span>${Math.min(this.currentPage, this.pageCount)} of ${this.pageCount}</span>
+                    <garden-button
+                      variant="ghost"
+                      size="sm"
+                      ?disabled=${this.currentPage >= this.pageCount}
+                      @click=${this._olderPage}
+                    >
+                      older →
+                    </garden-button>
+                  </nav>
+                `
+              : nothing}
+          `}
 
       ${this.channel
         ? html`

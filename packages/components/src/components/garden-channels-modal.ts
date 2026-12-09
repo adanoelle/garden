@@ -30,14 +30,12 @@ export class GardenChannelsModal extends GardenElement {
         display: contents;
       }
 
-      /* Backdrop overlay with dither */
+      /* Backdrop overlay */
       .backdrop {
         position: fixed;
         inset: 0;
         z-index: 100;
         background-color: color-mix(in srgb, var(--garden-bg) 70%, transparent);
-        background-image: var(--garden-dither-25);
-        background-size: 4px 4px;
       }
 
       /* Modal container */
@@ -49,7 +47,7 @@ export class GardenChannelsModal extends GardenElement {
         z-index: 101;
 
         background-color: var(--garden-bg);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         padding: var(--garden-space-6);
 
         min-width: 320px;
@@ -123,8 +121,7 @@ export class GardenChannelsModal extends GardenElement {
       }
 
       .channel-link:hover {
-        background-image: var(--garden-dither-50);
-        color: var(--garden-bg);
+        background-color: var(--garden-bg-selected);
       }
 
       .channel-link:focus-visible {

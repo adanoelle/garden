@@ -7,7 +7,7 @@ import { GardenElement } from '../GardenElement.js';
  * 
  * Interaction states:
  * - Rest: clean border, transparent background
- * - Hover/Focus: dithered pattern fills background, text inverts
+ * - Hover/Focus: flat fill
  * - Active: solid inversion
  * 
  * @slot - Button label content
@@ -59,26 +59,14 @@ export class GardenButton extends GardenElement {
           color var(--garden-duration-fast) var(--garden-ease-out);
       }
       
-      /* Hover - Dither pattern appears with halo for readability */
+      /* Hover - flat fill */
       button:hover:not(:disabled) {
-        background-image: var(--garden-dither-50);
-        background-size: 2px 2px;
-        color: var(--garden-bg);
-        text-shadow:
-          0 0 2px var(--garden-fg),
-          0 0 4px var(--garden-fg),
-          0 0 6px var(--garden-fg);
+        background-color: var(--garden-bg-selected);
       }
       
       /* Focus - Same as hover for keyboard nav */
       button:focus-visible {
-        background-image: var(--garden-dither-50);
-        background-size: 2px 2px;
-        color: var(--garden-bg);
-        text-shadow:
-          0 0 2px var(--garden-fg),
-          0 0 4px var(--garden-fg),
-          0 0 6px var(--garden-fg);
+        background-color: var(--garden-bg-selected);
         outline: var(--garden-focus-ring);
         outline-offset: var(--garden-focus-offset);
       }
@@ -114,13 +102,8 @@ export class GardenButton extends GardenElement {
       }
       
       :host([variant="solid"]) button:hover:not(:disabled) {
-        background-image: var(--garden-dither-50);
-        background-color: var(--garden-bg);
+        background-color: var(--garden-bg-selected);
         color: var(--garden-fg);
-        text-shadow:
-          0 0 2px var(--garden-bg),
-          0 0 4px var(--garden-bg),
-          0 0 6px var(--garden-bg);
       }
       
       :host([variant="solid"]) button:active:not(:disabled) {

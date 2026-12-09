@@ -40,7 +40,7 @@ export class GardenBlockFrame extends GardenElement {
         padding: var(--garden-frame-min-padding, var(--garden-space-4));
 
         /* Subtle frame border */
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         background-color: var(--garden-bg);
 
         /* Center content */

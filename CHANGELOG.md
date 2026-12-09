@@ -21,6 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   picker by typing a new name.
 - **Unsorted**: a view of the blocks that are in no channel, linked from the
   home page whenever there are any.
+- A new look. One hairline frame runs around the whole application, with
+  a top bar and a channel list down the left side. Paper is the ground
+  whatever the system colour scheme; a green-tinted dark ground is there
+  for `data-theme="dark"`. Dither textures are gone: hover and focus are
+  flat fills.
+- Channel grid: equal square cells that show each block whole, with its
+  number, title and source underneath. Newest first, 48 to a page.
 - Delete blocks for good, one at a time or as a selection. Their media
   files are removed; scans kept in the inbox's `imported` folder are not.
 

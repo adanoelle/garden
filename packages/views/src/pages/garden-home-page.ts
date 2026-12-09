@@ -35,7 +35,7 @@ export class GardenHomePage extends GardenView {
       .header {
         margin-bottom: var(--garden-space-4);
         padding-bottom: var(--garden-space-4);
-        border-bottom: 1px solid var(--garden-fg);
+        border-bottom: 1px solid var(--garden-line);
       }
 
       .header-row {
@@ -50,8 +50,9 @@ export class GardenHomePage extends GardenView {
         align-items: center;
         gap: var(--garden-space-2);
         margin: 0;
-        font-size: var(--garden-text-2xl);
-        font-weight: 700;
+        font-size: var(--garden-text-3xl);
+        font-weight: 500;
+        letter-spacing: -0.01em;
       }
 
       .breadcrumb-current {
@@ -119,7 +120,7 @@ export class GardenHomePage extends GardenView {
 
       /* Channel card */
       .channel-card {
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         cursor: pointer;
         display: flex;
         flex-direction: column;
@@ -127,8 +128,7 @@ export class GardenHomePage extends GardenView {
       }
 
       .channel-card:hover {
-        background-image: var(--garden-dither-25);
-        background-size: 4px 4px;
+        background-color: var(--garden-bg-hover);
       }
 
       .channel-card:focus-visible {
@@ -141,7 +141,7 @@ export class GardenHomePage extends GardenView {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         gap: 1px;
-        background: var(--garden-fg);
+        background: var(--garden-line);
         aspect-ratio: 3 / 2;
       }
 
@@ -194,7 +194,7 @@ export class GardenHomePage extends GardenView {
         justify-content: space-between;
         align-items: flex-start;
         gap: var(--garden-space-2);
-        border-top: 1px solid var(--garden-fg);
+        border-top: 1px solid var(--garden-line);
       }
 
       .channel-details {
@@ -247,8 +247,6 @@ export class GardenHomePage extends GardenView {
         inset: 0;
         z-index: 100;
         background-color: color-mix(in srgb, var(--garden-bg) 70%, transparent);
-        background-image: var(--garden-dither-25);
-        background-size: 4px 4px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -256,7 +254,7 @@ export class GardenHomePage extends GardenView {
 
       .modal-content {
         background: var(--garden-bg);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         padding: var(--garden-space-4);
         min-width: 320px;
         max-width: 400px;
@@ -612,7 +610,7 @@ export class GardenHomePage extends GardenView {
       <div class="header">
         <div class="header-row">
           <h1 class="breadcrumb">
-            <span class="breadcrumb-current">Garden</span>
+            <span class="breadcrumb-current">Channels</span>
           </h1>
           <button
             class="add-button"

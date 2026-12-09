@@ -85,7 +85,7 @@ export class GardenGrid extends GardenElement {
         padding: 0;
 
         /* Visual */
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         border-radius: 50%;
         cursor: pointer;
         color: var(--garden-fg);
@@ -103,12 +103,7 @@ export class GardenGrid extends GardenElement {
       }
 
       .page-btn:hover:not(:disabled) {
-        background-image: var(--garden-dither-50);
-        background-size: 2px 2px;
-        color: var(--garden-bg);
-        text-shadow:
-          0 0 2px var(--garden-fg),
-          0 0 4px var(--garden-fg);
+        background-color: var(--garden-bg-selected);
       }
 
       .page-btn:active:not(:disabled) {

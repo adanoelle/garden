@@ -56,7 +56,7 @@ export class GardenVideoBlock extends GardenElement {
         position: relative;
         width: 100%;
         aspect-ratio: var(--aspect-ratio, 16 / 9);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         background-color: #000;
         overflow: hidden;
       }
@@ -112,7 +112,7 @@ export class GardenVideoBlock extends GardenElement {
       .controls {
         height: 24px;
         background-color: var(--garden-bg);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         padding: 0 6px;
         display: flex;
         align-items: center;
@@ -155,12 +155,12 @@ export class GardenVideoBlock extends GardenElement {
         outline-offset: 1px;
       }
 
-      /* Progress bar - dithered fill for played portion */
+      /* Progress bar - fill for played portion */
       .progress-bar {
         flex: 1;
         height: 6px;
         background-color: var(--garden-bg);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         cursor: pointer;
         position: relative;
         margin: 0 8px;
@@ -168,8 +168,7 @@ export class GardenVideoBlock extends GardenElement {
 
       .progress-fill {
         height: 100%;
-        /* Light dither pattern - always visible while playing */
-        background-image: var(--garden-dither-25);
+        background-color: var(--garden-bg-hover);
         background-color: var(--garden-fg);
         width: 0%;
         transition: width 0.1s linear;
@@ -195,8 +194,7 @@ export class GardenVideoBlock extends GardenElement {
       }
 
       .progress-bar:hover .progress-fill {
-        /* Denser dither on hover for better feedback */
-        background-image: var(--garden-dither-50);
+        background-color: var(--garden-bg-selected);
       }
 
       .progress-bar:focus-visible {
@@ -228,7 +226,7 @@ export class GardenVideoBlock extends GardenElement {
         transform: translateX(-50%);
         padding: 6px;
         background-color: var(--garden-bg);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -318,7 +316,7 @@ export class GardenVideoBlock extends GardenElement {
         align-items: center;
         justify-content: center;
         /* Subtle frame around video */
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         background-color: #000;
       }
 
@@ -372,7 +370,7 @@ export class GardenVideoBlock extends GardenElement {
         max-width: 800px;
         margin: 0 auto;
         background-color: var(--garden-bg);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         padding: 0 var(--garden-space-3);
         height: 32px;
         display: flex;
@@ -404,7 +402,7 @@ export class GardenVideoBlock extends GardenElement {
         color: var(--garden-fg-muted);
         font-family: var(--garden-font-mono);
         background-color: var(--garden-bg);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         padding: var(--garden-space-1) var(--garden-space-2);
         opacity: 0;
         transition: opacity var(--garden-duration-fast) var(--garden-ease-out);

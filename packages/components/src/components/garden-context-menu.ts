@@ -65,7 +65,7 @@ export class GardenContextMenu extends GardenElement {
 
       .menu {
         background: var(--garden-bg);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         min-width: 180px;
         max-width: 280px;
         padding: var(--garden-space-1) 0;
@@ -98,13 +98,7 @@ export class GardenContextMenu extends GardenElement {
       .menu-item:hover:not(.disabled),
       .menu-item:focus-visible:not(.disabled),
       .menu-item.highlighted:not(.disabled) {
-        background-image: var(--garden-dither-50);
-        background-size: 2px 2px;
-        color: var(--garden-bg);
-        text-shadow:
-          0 0 2px var(--garden-fg),
-          0 0 4px var(--garden-fg),
-          0 0 6px var(--garden-fg);
+        background-color: var(--garden-bg-selected);
       }
 
       /* Active - Solid inversion */

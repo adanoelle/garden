@@ -34,7 +34,7 @@ export class GardenAudioBlock extends GardenElement {
       }
 
       .audio-container {
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         background-color: var(--garden-bg);
         padding: var(--garden-space-4);
       }
@@ -52,7 +52,7 @@ export class GardenAudioBlock extends GardenElement {
         flex-shrink: 0;
         width: 40px;
         height: 40px;
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         background-color: var(--garden-bg);
         color: var(--garden-fg);
         font-size: var(--garden-text-lg);
@@ -67,12 +67,7 @@ export class GardenAudioBlock extends GardenElement {
       }
 
       .play-button:hover:not(:disabled) {
-        background-image: var(--garden-dither-50);
-        background-size: 2px 2px;
-        color: var(--garden-bg);
-        text-shadow:
-          0 0 2px var(--garden-fg),
-          0 0 4px var(--garden-fg);
+        background-color: var(--garden-bg-selected);
       }
 
       .play-button:active:not(:disabled) {
@@ -127,7 +122,7 @@ export class GardenAudioBlock extends GardenElement {
         flex: 1;
         height: 4px;
         background-color: var(--garden-bg-subtle, var(--garden-bg));
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         cursor: pointer;
         position: relative;
       }
@@ -141,8 +136,7 @@ export class GardenAudioBlock extends GardenElement {
 
       /* Clickable progress overlay */
       .progress-bar:hover .progress-fill {
-        background-image: var(--garden-dither-50);
-        background-size: 2px 2px;
+        background-color: var(--garden-bg-selected);
       }
 
       .progress-bar:focus-visible {

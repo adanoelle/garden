@@ -89,8 +89,6 @@ export class GardenWaypoint extends GardenElement {
       .backdrop {
         position: absolute;
         inset: 0;
-        background-image: var(--garden-dither-25);
-        background-size: 4px 4px;
         opacity: 0;
         transition: opacity var(--garden-duration-normal) var(--garden-ease-out);
       }
@@ -209,7 +207,7 @@ export class GardenWaypoint extends GardenElement {
       .path-dot {
         appearance: none;
         background: none;
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         border-radius: 50%;
         width: 8px;
         height: 8px;
@@ -221,13 +219,11 @@ export class GardenWaypoint extends GardenElement {
       }
 
       .path-dot:hover {
-        background-image: var(--garden-dither-25);
-        background-size: 4px 4px;
+        background-color: var(--garden-bg-hover);
       }
 
       .path-dot[data-active] {
-        background-image: var(--garden-dither-50);
-        background-size: 2px 2px;
+        background-color: var(--garden-bg-selected);
       }
 
       .path-dot:focus-visible {

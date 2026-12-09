@@ -17,42 +17,31 @@ This is the core pattern for ALL interactive components:
 
 | State | Visual | Implementation |
 |-------|--------|----------------|
-| Rest | Clean, minimal, border only | `background: transparent; border: 1px solid var(--garden-fg)` |
-| Hover/Focus | Dithered pattern appears, text inverts | `background-image: var(--garden-dither-50); color: var(--garden-bg)` |
+| Rest | Clean, minimal, hairline border only | `background: transparent; border: 1px solid var(--garden-line)` |
+| Hover/Focus | Flat fill, text unchanged | `background-color: var(--garden-bg-hover)` or `var(--garden-bg-selected)` |
 | Active | Solid inversion | `background-color: var(--garden-fg); color: var(--garden-bg)` |
 | Pressed | Solid inversion (persists) | Same as active, but stays after release |
-| Pressed+Hover | Dither reveals background | Inverse of normal hover |
 | Disabled | 50% opacity, no interactions | `opacity: 0.5; cursor: not-allowed` |
 
 ## Color Palette (Farrow & Ball inspired)
 
-```css
-/* Light mode */
---garden-pointing: #f4f2e9;      /* Warm white - primary background */
---garden-wimborne: #f2efdf;      /* Creamier white - subtle bg */
---garden-skimming: #e7e1d3;      /* Warm gray - muted bg */
---garden-purbeck: #b8ad98;       /* Mid neutral */
---garden-moles-breath: #8b8074;  /* Warm dark - muted text */
---garden-hague: #4a5568;         /* Deep accent */
---garden-railings: #2d3748;      /* Near black - primary foreground */
+Paper is the default ground whatever the system colour scheme. Neutrals form
+one ladder from ground to ink:
 
-/* Semantic mappings */
---garden-bg: var(--garden-pointing);
---garden-fg: var(--garden-railings);
---garden-fg-muted: var(--garden-moles-breath);
+```css
+--garden-bg: #f4f2e9;           /* Ground (F&B Pointing) */
+--garden-bg-hover: #eeebdf;     /* Hover fill */
+--garden-bg-subtle: #e9e4d6;    /* Placeholder fill */
+--garden-bg-selected: #ddd6c5;  /* Selected item, focused control */
+--garden-line: #bdb7aa;         /* Hairlines: frames, dividers, borders */
+--garden-fg-disabled: #988f83;  /* Disabled text, empty cells */
+--garden-fg-muted: #655c52;     /* Secondary text */
+--garden-fg: #2d3748;           /* Ink (F&B Railings) */
+--garden-signal: #3d5a80;       /* The one signal colour: state only */
 ```
 
-Dark mode inverts bg/fg and adjusts dither patterns accordingly.
-
-## Dither Patterns
-
-SVG-based for crisp scaling at any size:
-
-- `--garden-dither-25` - 25% density, subtle texture (4x4 grid, 1 pixel filled)
-- `--garden-dither-50` - 50% density, balanced checkerboard (2x2 alternating)
-- `--garden-dither-75` - 75% density, heavy texture (4x4 grid, 1 pixel empty)
-
-**Current default for hover states is dither-50.** Adjust if it feels too heavy/light.
+`data-theme="dark"` (or `.garden-dark`) switches to a green-tinted dark
+ground with the same ladder.
 
 ## Typography
 
@@ -148,16 +137,14 @@ Demo page at `http://localhost:5173/demo/index.html`
 
 ## Design Decisions to Preserve
 
-1. **No gradients** - Flat colors and dither patterns only
-2. **No rounded corners** - `border-radius: 0` or max 2-4px
-3. **No shadows** - Depth via layering and dither density
-4. **No color for state** - Inversion and texture only
-5. **Transitions are fast** - 100-200ms, `ease-out` curve
+1. **No gradients or textures** - Flat colors only
+2. **No rounded corners** - `border-radius: 0`
+3. **No shadows** - Depth via hairlines and the grey ladder
+4. **One signal colour** - `--garden-signal` marks state (selected, gathered); never decoration
+5. **Hairlines** - Frames and dividers are `1px solid var(--garden-line)`, including the one around the whole application
+6. **Transitions are fast** - 100-200ms, `ease-out` curve
 
 ## Common Tasks
-
-### Adjusting dither density on hover
-In component CSS, change `var(--garden-dither-50)` to `25` or `75`.
 
 ### Adding a new component
 1. Create `src/components/garden-{name}.ts`

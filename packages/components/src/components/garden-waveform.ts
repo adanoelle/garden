@@ -53,8 +53,7 @@ export class GardenWaveform extends GardenElement {
         bottom: 0;
         left: 0;
         right: 0;
-        background-image: var(--garden-dither-50);
-        background-size: 2px 2px;
+        background-color: var(--garden-bg-selected);
         background-color: transparent;
         transition: height 0.05s linear;
       }

@@ -63,7 +63,7 @@ export class GardenImageBlock extends GardenElement {
       .frame {
         position: relative;
         width: 100%;
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         background-color: var(--garden-bg-subtle, var(--garden-bg));
         overflow: hidden;
         cursor: pointer;
@@ -72,7 +72,7 @@ export class GardenImageBlock extends GardenElement {
 
       /* Dither on hover - gallery interaction */
       .frame:hover {
-        background-image: var(--garden-dither-25);
+        background-color: var(--garden-bg-hover);
       }
 
       .frame:focus-visible {
@@ -189,7 +189,7 @@ export class GardenImageBlock extends GardenElement {
         font-family: var(--garden-font-mono);
         color: var(--garden-fg-muted);
         background-color: var(--garden-bg);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         min-height: 20px;
       }
 
@@ -238,7 +238,7 @@ export class GardenImageBlock extends GardenElement {
         align-items: center;
         justify-content: center;
         /* Subtle frame around image */
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         background-color: var(--garden-bg-subtle, var(--garden-bg));
         overflow: hidden;
       }
@@ -280,7 +280,7 @@ export class GardenImageBlock extends GardenElement {
         font-family: var(--garden-font-mono);
         color: var(--garden-fg);
         background-color: var(--garden-bg);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         opacity: 0;
         visibility: hidden;
         transition:
@@ -313,7 +313,7 @@ export class GardenImageBlock extends GardenElement {
         color: var(--garden-fg-muted);
         font-family: var(--garden-font-mono);
         background-color: var(--garden-bg);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         padding: var(--garden-space-1) var(--garden-space-2);
         opacity: 0;
         transition: opacity var(--garden-duration-fast) var(--garden-ease-out);

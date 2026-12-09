@@ -58,14 +58,12 @@ export class GardenSearchModal extends GardenElement {
         display: contents;
       }
 
-      /* Backdrop overlay with dither */
+      /* Backdrop overlay */
       .backdrop {
         position: fixed;
         inset: 0;
         z-index: 100;
         background-color: color-mix(in srgb, var(--garden-bg) 70%, transparent);
-        background-image: var(--garden-dither-25);
-        background-size: 4px 4px;
       }
 
       /* Modal container - positioned near top for command palette feel */
@@ -77,7 +75,7 @@ export class GardenSearchModal extends GardenElement {
         z-index: 101;
 
         background-color: var(--garden-bg);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
 
         width: 90%;
         max-width: 500px;
@@ -96,7 +94,7 @@ export class GardenSearchModal extends GardenElement {
       .search-input {
         width: 100%;
         padding: var(--garden-space-2) var(--garden-space-3);
-        border: 1px solid var(--garden-fg);
+        border: 1px solid var(--garden-line);
         background: transparent;
         color: var(--garden-fg);
         font-family: var(--garden-font-mono);
@@ -108,12 +106,7 @@ export class GardenSearchModal extends GardenElement {
 
       .search-input:focus {
         outline: none;
-        background-image: var(--garden-dither-50);
-        background-size: 2px 2px;
-        text-shadow:
-          0 0 2px var(--garden-bg),
-          0 0 4px var(--garden-bg),
-          0 0 6px var(--garden-bg);
+        background-color: var(--garden-bg-selected);
       }
 
       .search-input::placeholder {
@@ -154,8 +147,7 @@ export class GardenSearchModal extends GardenElement {
 
       .result-link:hover,
       .result-link.selected {
-        background-image: var(--garden-dither-50);
-        background-size: 2px 2px;
+        background-color: var(--garden-bg-selected);
       }
 
       .result-link:hover .result-title,

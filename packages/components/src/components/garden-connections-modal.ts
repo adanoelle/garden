@@ -59,8 +59,6 @@ export class GardenConnectionsModal extends GardenElement {
       .backdrop {
         position: absolute;
         inset: 0;
-        background-image: var(--garden-dither-25);
-        background-size: 4px 4px;
         opacity: 0;
         transition: opacity var(--garden-duration-normal) var(--garden-ease-out);
       }

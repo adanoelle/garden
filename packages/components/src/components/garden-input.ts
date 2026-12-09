@@ -7,7 +7,7 @@ import { GardenElement } from '../GardenElement.js';
  *
  * Interaction states:
  * - Rest: clean border, transparent background
- * - Focus: dithered pattern fills background, text stays readable
+ * - Focus: flat fill
  * - Disabled: 50% opacity, no interactions
  *
  * @fires garden:input - On every keystroke
@@ -59,15 +59,10 @@ export class GardenInput extends GardenElement {
         opacity: 1;
       }
 
-      /* Focus state - dither-50 background with soft halo for readability */
+      /* Focus state - flat fill */
       input:focus {
         outline: none;
-        background-image: var(--garden-dither-50);
-        background-size: 2px 2px;
-        text-shadow:
-          0 0 2px var(--garden-bg),
-          0 0 4px var(--garden-bg),
-          0 0 6px var(--garden-bg);
+        background-color: var(--garden-bg-selected);
       }
 
       /* Focus-visible for keyboard navigation */
