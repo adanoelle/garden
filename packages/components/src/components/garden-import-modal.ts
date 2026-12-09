@@ -129,7 +129,7 @@ export class GardenImportModal extends GardenElement {
         border: 1px solid var(--garden-line);
         background: var(--garden-bg);
         color: var(--garden-fg);
-        font-family: var(--garden-font-mono);
+        font-family: var(--garden-font-ui);
         font-size: var(--garden-text-sm);
         resize: vertical;
       }
@@ -201,7 +201,7 @@ export class GardenImportModal extends GardenElement {
         overflow-y: auto;
         padding: var(--garden-space-2);
         border: 1px solid var(--garden-fg-muted);
-        font-family: var(--garden-font-mono);
+        font-family: var(--garden-font-ui);
         font-size: var(--garden-text-sm);
         white-space: pre-wrap;
         word-break: break-word;
@@ -276,7 +276,7 @@ export class GardenImportModal extends GardenElement {
         border: 1px solid var(--garden-line);
         background: var(--garden-bg);
         color: var(--garden-fg);
-        font-family: var(--garden-font-mono);
+        font-family: var(--garden-font-ui);
         font-size: var(--garden-text-sm);
       }
 

@@ -30,6 +30,10 @@ import '@garden/components/styles/tokens.css';
 
 // Import Garden views to register custom elements
 import '@garden/views';
+import { applyStoredGround } from '@garden/views';
+
+// Set the chosen ground before the first paint
+applyStoredGround();
 
 // Mount the app shell
 const app = document.getElementById('app');

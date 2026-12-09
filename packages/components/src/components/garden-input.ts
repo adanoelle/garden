@@ -38,7 +38,7 @@ export class GardenInput extends GardenElement {
         min-height: 2.5rem;
 
         /* Typography */
-        font-family: var(--garden-font-mono);
+        font-family: var(--garden-font-ui);
         font-size: var(--garden-text-sm);
         line-height: var(--garden-leading-tight);
 

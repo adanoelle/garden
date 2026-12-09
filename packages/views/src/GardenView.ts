@@ -17,7 +17,7 @@ export class GardenView extends LitElement {
     :host {
       display: block;
       box-sizing: border-box;
-      font-family: var(--garden-font-mono);
+      font-family: var(--garden-font-ui);
       color: var(--garden-fg);
       background: var(--garden-bg);
     }

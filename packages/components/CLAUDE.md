@@ -38,15 +38,21 @@ one ladder from ground to ink:
 --garden-fg-disabled: #85817a;  /* Disabled text, empty cells */
 --garden-fg-muted: #55514c;     /* Secondary text */
 --garden-fg: #23201e;           /* Ink */
---garden-signal: #3d4f7a;       /* The one signal colour: state only */
+--garden-signal: #7d5a0c;       /* The one signal colour, an amber: state only */
 ```
 
-`data-theme="dark"` (or `.garden-dark`) switches to a green-tinted dark
-ground with the same ladder.
+The user can swap the toned paper for a neutral grey ground
+(`data-ground="neutral"` on the document element; see
+`packages/views/src/lib/ground.ts`). `data-theme="dark"` (or `.garden-dark`)
+switches to a neutral dark ground. Every ground uses the same ladder, and the
+signal is amber on all of them (`#d9a441` on dark). The signal is for outlines
+and marks, not running text: it is 3.8:1 on the light grounds.
 
 ## Typography
 
-Commit Mono throughout. No font mixing. Hierarchy via:
+Inter (`--garden-font-ui`) for titles, labels and prose. Mono
+(`--garden-font-mono`) for numbers, counts, dates, times and source lines,
+and for code. Inter is bundled in `src/styles/fonts`. Hierarchy via:
 - Size: `--garden-text-xs` through `--garden-text-3xl`
 - Weight: 400 (normal) vs 700 (bold) sparingly
 - Spacing: generous line-height (`--garden-leading-normal: 1.5`)

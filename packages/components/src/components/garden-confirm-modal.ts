@@ -112,7 +112,7 @@ export class GardenConfirmModal extends GardenElement {
         color: var(--garden-bg);
         border: 1px solid var(--garden-line);
         padding: var(--garden-space-2) var(--garden-space-3);
-        font-family: var(--garden-font-mono);
+        font-family: var(--garden-font-ui);
         font-size: var(--garden-text-sm);
         cursor: pointer;
         transition: all var(--garden-duration-fast) var(--garden-ease-out);

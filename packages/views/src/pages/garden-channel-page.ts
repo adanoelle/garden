@@ -63,6 +63,7 @@ export class GardenChannelPage extends GardenView {
       }
 
       .meta {
+        font-family: var(--garden-font-mono);
         color: var(--garden-fg-muted);
       }
 
@@ -98,7 +99,7 @@ export class GardenChannelPage extends GardenView {
         background: transparent;
         color: var(--garden-fg-muted);
         font-size: var(--garden-text-sm);
-        font-family: var(--garden-font-mono);
+        font-family: var(--garden-font-ui);
         cursor: pointer;
         display: flex;
         align-items: center;
@@ -130,6 +131,7 @@ export class GardenChannelPage extends GardenView {
       }
 
       .selection-count {
+        font-family: var(--garden-font-mono);
         font-size: var(--garden-text-sm);
         color: var(--garden-fg-muted);
         margin-right: var(--garden-space-2);
@@ -264,6 +266,7 @@ export class GardenChannelPage extends GardenView {
       }
 
       .caption-num {
+        font-family: var(--garden-font-mono);
         flex-shrink: 0;
         min-width: 2ch;
         color: var(--garden-fg-muted);
@@ -282,6 +285,7 @@ export class GardenChannelPage extends GardenView {
       }
 
       .caption-source-row {
+        font-family: var(--garden-font-mono);
         display: flex;
         justify-content: space-between;
         gap: var(--garden-space-2);
@@ -403,6 +407,7 @@ export class GardenChannelPage extends GardenView {
       }
 
       .row .dim {
+        font-family: var(--garden-font-mono);
         color: var(--garden-fg-muted);
       }
 
@@ -476,6 +481,7 @@ export class GardenChannelPage extends GardenView {
       }
 
       .facts dt {
+        font-family: var(--garden-font-mono);
         color: var(--garden-fg-muted);
       }
 
@@ -509,6 +515,7 @@ export class GardenChannelPage extends GardenView {
       }
 
       .pager {
+        font-family: var(--garden-font-mono);
         display: flex;
         align-items: center;
         gap: var(--garden-space-4);

@@ -145,7 +145,7 @@ export class GardenMetadataModal extends GardenElement {
         border: 1px solid var(--garden-line);
         background: var(--garden-bg);
         color: var(--garden-fg);
-        font-family: var(--garden-font-mono);
+        font-family: var(--garden-font-ui);
         font-size: var(--garden-text-sm);
       }
 

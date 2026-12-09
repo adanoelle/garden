@@ -128,7 +128,7 @@ export class GardenVideoBlock extends GardenElement {
         background-color: transparent;
         color: var(--garden-fg-muted);
         font-size: 9px;
-        font-family: var(--garden-font-mono);
+        font-family: var(--garden-font-ui);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -400,7 +400,7 @@ export class GardenVideoBlock extends GardenElement {
         right: var(--garden-space-4);
         font-size: var(--garden-text-xs);
         color: var(--garden-fg-muted);
-        font-family: var(--garden-font-mono);
+        font-family: var(--garden-font-ui);
         background-color: var(--garden-bg);
         border: 1px solid var(--garden-line);
         padding: var(--garden-space-1) var(--garden-space-2);

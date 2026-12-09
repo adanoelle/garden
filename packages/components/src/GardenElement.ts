@@ -12,7 +12,7 @@ export class GardenElement extends LitElement {
   static sharedStyles: CSSResultGroup = css`
     :host {
       box-sizing: border-box;
-      font-family: var(--garden-font-mono);
+      font-family: var(--garden-font-ui);
       color: var(--garden-fg);
     }
     

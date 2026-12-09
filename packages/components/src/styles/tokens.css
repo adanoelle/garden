@@ -1,11 +1,30 @@
 /*
  * Garden Design Tokens
- * 
- * Color philosophy: Farrow & Ball inspired a toned, near-neutral paper ground
+ *
+ * Ground: a toned, near-neutral paper, or a neutral grey, chosen by the user
  * Linework: hairlines only; no textures, shadows or rounded corners
  * Interaction model: rest (clean) → hover (flat fill) → active (inversion)
- * Typography: Commit Mono throughout
+ * Typography: Inter for titles and labels, mono for numbers and sources
  */
+
+/* Inter (SIL Open Font License 1.1, see fonts/Inter-LICENSE.txt) */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./fonts/inter-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./fonts/inter-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
 
 :root {
   /* =========================================================================
@@ -34,14 +53,16 @@
   --garden-fg-disabled: #85817a;
   --garden-fg-muted: #55514c;
   --garden-fg: #23201e;
-  --garden-accent: var(--garden-hague);
-  /* The one signal colour: marks state, never decoration */
-  --garden-signal: #3d4f7a;
+  /* The one signal colour, an amber: marks state, never decoration. It is
+   * for outlines and marks (3.8:1 on the ground), not for running text. */
+  --garden-signal: #7d5a0c;
+  --garden-accent: var(--garden-signal);
   
   /* =========================================================================
-   * TYPOGRAPHY - Commit Mono
+   * TYPOGRAPHY - Inter, with mono for numbers, dates and sources
    * ========================================================================= */
-  
+
+  --garden-font-ui: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;
   --garden-font-mono: 'Commit Mono', 'SF Mono', 'Consolas', monospace;
   
   --garden-text-xs: 0.75rem;    /* 12px */
@@ -114,23 +135,35 @@
  * DARK MODE - Values defined once, applied in multiple contexts
  * ============================================================================= */
 
-/* Dark ground: a green-tinted near-black. Used only when asked for with
- * data-theme="dark" or .garden-dark; paper is the default whatever the
- * system colour scheme. */
-/* Manual dark mode via attribute or class */
+/* Neutral ground: the same ladder with almost no colour of its own, for
+ * judging colour. Chosen by the user; toned paper is the default. */
+[data-ground="neutral"] {
+  --garden-bg: #cccac8;
+  --garden-bg-hover: #c6c4c1;
+  --garden-bg-subtle: #c1bfbc;
+  --garden-bg-selected: #b7b5b3;
+  --garden-bg-muted: #b7b5b3;
+  --garden-line: #9c9a98;
+  --garden-fg-disabled: #82807e;
+  --garden-fg-muted: #4e4c4a;
+  --garden-fg: #22201f;
+}
+
+/* Dark ground: a neutral near-black. Used only when asked for with
+ * data-theme="dark" or .garden-dark; a light ground is the default whatever
+ * the system colour scheme. */
 [data-theme="dark"],
 .garden-dark {
-  --garden-bg: #14211d;
-  --garden-bg-hover: #1a2b26;
-  --garden-bg-subtle: #1e302a;
-  --garden-bg-selected: #2b463d;
-  --garden-bg-muted: #2b463d;
-  --garden-line: #3a4f47;
-  --garden-fg-disabled: #62766d;
-  --garden-fg-muted: #93a69d;
-  --garden-fg: #e4e7e1;
-  --garden-accent: #a5d6a7;
-  --garden-signal: #a5d6a7;
+  --garden-bg: #1f1e1c;
+  --garden-bg-hover: #252422;
+  --garden-bg-subtle: #2b2a28;
+  --garden-bg-selected: #373533;
+  --garden-bg-muted: #373533;
+  --garden-line: #494745;
+  --garden-fg-disabled: #656361;
+  --garden-fg-muted: #a09e9c;
+  --garden-fg: #d5d3d0;
+  --garden-signal: #d9a441;
 }
 
 /* =============================================================================

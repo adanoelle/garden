@@ -67,7 +67,7 @@ export class GardenHomePage extends GardenView {
         background: transparent;
         color: var(--garden-fg-muted);
         font-size: var(--garden-text-sm);
-        font-family: var(--garden-font-mono);
+        font-family: var(--garden-font-ui);
         cursor: pointer;
         display: flex;
         align-items: center;
