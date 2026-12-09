@@ -41,6 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and source lines stay in mono.
 - The one signal colour is now amber. It marks selected blocks and keyboard
   focus.
+- On Linux the window has no title bar; the application's own frame is its
+  edge.
 - Delete blocks for good, one at a time or as a selection. Their media
   files are removed; scans kept in the inbox's `imported` folder are not.
 
