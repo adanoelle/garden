@@ -29,7 +29,7 @@ export class GardenBreadcrumb extends GardenElement {
       :host {
         display: inline-flex;
         align-items: center;
-        font-family: var(--garden-font-mono);
+        font-family: var(--garden-font-ui);
       }
 
       nav {

@@ -48,7 +48,7 @@ export class GardenNotesSection extends GardenElement {
 
       /* Notes text area - invisible border, positioned in space */
       .notes-textarea {
-        font-family: var(--garden-font-mono);
+        font-family: var(--garden-font-ui);
         font-size: var(--garden-text-base);
         line-height: var(--garden-leading-relaxed);
         color: var(--garden-fg);

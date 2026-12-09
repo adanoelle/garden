@@ -25,27 +25,34 @@ This is the core pattern for ALL interactive components:
 
 ## Color Palette (Farrow & Ball inspired)
 
-Paper is the default ground whatever the system colour scheme. Neutrals form
+The ground is a toned, near-neutral paper, the same whatever the system
+colour scheme or desktop palette, so images are the brightest things shown. Neutrals form
 one ladder from ground to ink:
 
 ```css
---garden-bg: #f4f2e9;           /* Ground (F&B Pointing) */
---garden-bg-hover: #eeebdf;     /* Hover fill */
---garden-bg-subtle: #e9e4d6;    /* Placeholder fill */
---garden-bg-selected: #ddd6c5;  /* Selected item, focused control */
---garden-line: #bdb7aa;         /* Hairlines: frames, dividers, borders */
---garden-fg-disabled: #988f83;  /* Disabled text, empty cells */
---garden-fg-muted: #655c52;     /* Secondary text */
---garden-fg: #2d3748;           /* Ink (F&B Railings) */
---garden-signal: #3d5a80;       /* The one signal colour: state only */
+--garden-bg: #cdcac4;           /* Ground: toned, near-neutral paper */
+--garden-bg-hover: #c6c3bd;     /* Hover fill */
+--garden-bg-subtle: #c0bdb6;    /* Placeholder fill */
+--garden-bg-selected: #b6b2ab;  /* Selected item, focused control */
+--garden-line: #9e9a93;         /* Hairlines: frames, dividers, borders */
+--garden-fg-disabled: #85817a;  /* Disabled text, empty cells */
+--garden-fg-muted: #55514c;     /* Secondary text */
+--garden-fg: #23201e;           /* Ink */
+--garden-signal: #7d5a0c;       /* The one signal colour, an amber: state only */
 ```
 
-`data-theme="dark"` (or `.garden-dark`) switches to a green-tinted dark
-ground with the same ladder.
+The user can swap the toned paper for a neutral grey ground
+(`data-ground="neutral"` on the document element; see
+`packages/views/src/lib/ground.ts`). `data-theme="dark"` (or `.garden-dark`)
+switches to a neutral dark ground. Every ground uses the same ladder, and the
+signal is amber on all of them (`#d9a441` on dark). The signal is for outlines
+and marks, not running text: it is 3.8:1 on the light grounds.
 
 ## Typography
 
-Commit Mono throughout. No font mixing. Hierarchy via:
+Inter (`--garden-font-ui`) for titles, labels and prose. Mono
+(`--garden-font-mono`) for numbers, counts, dates, times and source lines,
+and for code. Inter is bundled in `src/styles/fonts`. Hierarchy via:
 - Size: `--garden-text-xs` through `--garden-text-3xl`
 - Weight: 400 (normal) vs 700 (bold) sparingly
 - Spacing: generous line-height (`--garden-leading-normal: 1.5`)

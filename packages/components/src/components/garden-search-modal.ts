@@ -97,7 +97,7 @@ export class GardenSearchModal extends GardenElement {
         border: 1px solid var(--garden-line);
         background: transparent;
         color: var(--garden-fg);
-        font-family: var(--garden-font-mono);
+        font-family: var(--garden-font-ui);
         font-size: var(--garden-text-base);
         transition:
           background-color var(--garden-duration-fast) var(--garden-ease-out),

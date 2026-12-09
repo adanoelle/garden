@@ -23,11 +23,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   home page whenever there are any.
 - A new look. One hairline frame runs around the whole application, with
   a top bar and a channel list down the left side. Paper is the ground
-  whatever the system colour scheme; a green-tinted dark ground is there
-  for `data-theme="dark"`. Dither textures are gone: hover and focus are
-  flat fills.
+  whatever the system colour scheme; a neutral dark ground is there for
+  `data-theme="dark"`. Dither textures are gone: hover and focus are flat
+  fills.
 - Channel grid: equal square cells that show each block whole, with its
   number, title and source underneath. Newest first, 48 to a page.
+- Channel index: a second layout that lists a channel's blocks one to a
+  line, with number, kind, date added, title, source, page and where it was
+  found. The choice between grid and index is remembered.
+- Open a block in place from the index. A drawer shows the block, its notes
+  and its facts, with the actions from its page; the arrow keys move through
+  the list and Escape closes it.
+- The paper ground is toned, so images are the brightest things shown.
+- A choice of ground in the top bar: toned paper, or a neutral grey for
+  judging colour. The choice is remembered.
+- Inter for titles, labels and prose, bundled with the app. Numbers, dates
+  and source lines stay in mono.
+- The one signal colour is now amber. It marks selected blocks and keyboard
+  focus.
+- On Linux the window has no title bar; the application's own frame is its
+  edge.
 - Delete blocks for good, one at a time or as a selection. Their media
   files are removed; scans kept in the inbox's `imported` folder are not.
 

@@ -2,6 +2,7 @@ import { html, css, nothing, CSSResultGroup } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { GardenView } from '../GardenView.js';
+import { setGround, storedGround, type Ground } from '../lib/ground.js';
 import { garden, GardenError } from '@garden/types';
 import type { Channel, Block, BlockUpdate } from '@garden/types';
 import type { MetadataValues } from '@garden/components';
@@ -85,6 +86,24 @@ export class GardenAppShell extends GardenView {
 
       .tab {
         padding: var(--garden-space-1) var(--garden-space-3);
+      }
+
+      /* The ground choice sits at the far end of the header */
+      .ground {
+        display: flex;
+        align-items: center;
+        gap: var(--garden-space-1);
+        margin-left: auto;
+      }
+
+      .ground-label {
+        color: var(--garden-fg-muted);
+        padding-right: var(--garden-space-2);
+      }
+
+      .tab[aria-pressed='true'] {
+        color: var(--garden-fg);
+        background: var(--garden-bg-selected);
       }
 
       .tab:hover,
@@ -204,11 +223,24 @@ export class GardenAppShell extends GardenView {
   @state()
   private error: string | null = null;
 
+  /** The ground the application sits on: toned paper or neutral grey */
+  @state()
+  private ground: Ground = storedGround();
+
   /** Whether the block on show was opened from the unsorted view */
   private openedFromUnsorted = false;
 
   /** Stops listening for inbox imports. */
   private unlistenInbox: UnlistenFn | null = null;
+
+  private chooseGround(ground: Ground) {
+    this.ground = ground;
+    setGround(ground);
+  }
+
+  private chooseToned = () => this.chooseGround('toned');
+
+  private chooseNeutral = () => this.chooseGround('neutral');
 
   override connectedCallback() {
     super.connectedCallback();
@@ -510,6 +542,23 @@ export class GardenAppShell extends GardenView {
               unsorted${unsorted > 0 ? ` ${unsorted}` : ''}
             </button>
           </nav>
+          <div class="ground" role="group" aria-label="Ground">
+            <span class="ground-label">ground</span>
+            <button
+              class="tab"
+              aria-pressed=${this.ground === 'toned' ? 'true' : 'false'}
+              @click=${this.chooseToned}
+            >
+              toned
+            </button>
+            <button
+              class="tab"
+              aria-pressed=${this.ground === 'neutral' ? 'true' : 'false'}
+              @click=${this.chooseNeutral}
+            >
+              neutral
+            </button>
+          </div>
         </header>
 
         <div class="body">

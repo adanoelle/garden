@@ -143,7 +143,7 @@ export class GardenImageBlock extends GardenElement {
         min-height: 200px;
         color: var(--garden-fg-muted);
         font-size: var(--garden-text-sm);
-        font-family: var(--garden-font-mono);
+        font-family: var(--garden-font-ui);
       }
 
       /* Error state */
@@ -186,7 +186,7 @@ export class GardenImageBlock extends GardenElement {
         justify-content: space-between;
         padding: var(--garden-space-1) var(--garden-space-2);
         font-size: var(--garden-text-xs);
-        font-family: var(--garden-font-mono);
+        font-family: var(--garden-font-ui);
         color: var(--garden-fg-muted);
         background-color: var(--garden-bg);
         border: 1px solid var(--garden-line);
@@ -277,7 +277,7 @@ export class GardenImageBlock extends GardenElement {
         transform: translateX(-50%);
         padding: var(--garden-space-2) var(--garden-space-4);
         font-size: var(--garden-text-sm);
-        font-family: var(--garden-font-mono);
+        font-family: var(--garden-font-ui);
         color: var(--garden-fg);
         background-color: var(--garden-bg);
         border: 1px solid var(--garden-line);
@@ -311,7 +311,7 @@ export class GardenImageBlock extends GardenElement {
         right: var(--garden-space-4);
         font-size: var(--garden-text-xs);
         color: var(--garden-fg-muted);
-        font-family: var(--garden-font-mono);
+        font-family: var(--garden-font-ui);
         background-color: var(--garden-bg);
         border: 1px solid var(--garden-line);
         padding: var(--garden-space-1) var(--garden-space-2);

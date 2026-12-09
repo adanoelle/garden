@@ -100,7 +100,7 @@ export class GardenModal extends GardenElement {
         background: transparent;
         border: var(--garden-border-width) solid var(--garden-fg);
         color: var(--garden-fg);
-        font-family: var(--garden-font-mono);
+        font-family: var(--garden-font-ui);
         font-size: var(--garden-text-sm);
         width: 1.75em;
         height: 1.75em;
