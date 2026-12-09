@@ -3,9 +3,10 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { GardenView } from '../GardenView.js';
 import type { Block, Channel } from '@garden/types';
-import { getMediaAssetUrl, isTauri } from '@garden/types';
+import { garden, getMediaAssetUrl, isTauri } from '@garden/types';
 import { emptyMetadataValues } from '@garden/components';
-import type { MetadataValues, ContextMenuItem } from '@garden/components';
+import type { MetadataValues, ContextMenuItem, PickableChannel } from '@garden/components';
+import { listAllChannels, errorText } from '../lib/sorting.js';
 
 /**
  * Fullscreen mode states for media viewing
@@ -104,9 +105,20 @@ export class GardenBlockPage extends GardenView {
         max-width: 280px;
       }
 
-      .edit-metadata {
-        display: block;
+      .block-actions {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--garden-space-1);
         margin-top: var(--garden-space-3);
+      }
+
+      .action-error {
+        margin-top: var(--garden-space-3);
+        padding: var(--garden-space-2) var(--garden-space-3);
+        background: var(--garden-fg);
+        color: var(--garden-bg);
+        font-size: var(--garden-text-sm);
       }
 
       /* Block content inside frame */
@@ -306,6 +318,19 @@ export class GardenBlockPage extends GardenView {
   /** Whether the metadata modal is open */
   @state()
   private _metadataModalOpen = false;
+
+  /** The channel picker: closed, adding to a channel, or moving to one */
+  @state()
+  private _picking: 'add' | 'move' | null = null;
+
+  @state()
+  private _pickerChannels: PickableChannel[] = [];
+
+  @state()
+  private _deleteConfirmOpen = false;
+
+  @state()
+  private _actionError: string | null = null;
 
   /** Context menu state */
   @state()
@@ -554,6 +579,81 @@ export class GardenBlockPage extends GardenView {
     this._metadataModalOpen = true;
   };
 
+  private _openAddPicker = () => this._openPicker('add');
+  private _openMovePicker = () => this._openPicker('move');
+
+  /**
+   * Adding offers the channels this block is not in yet. Moving offers
+   * every channel but the one it was opened from.
+   */
+  private async _openPicker(mode: 'add' | 'move') {
+    try {
+      const hidden =
+        mode === 'move'
+          ? new Set([this.sourceChannel?.id])
+          : new Set(this.channels.map((c) => c.id));
+      const channels = await listAllChannels();
+      this._pickerChannels = channels
+        .filter((c) => !hidden.has(c.id))
+        .map((c) => ({ id: c.id, title: c.title }));
+      this._actionError = null;
+      this._picking = mode;
+    } catch (e) {
+      this._actionError = errorText(e);
+    }
+  }
+
+  private _closePicker = () => {
+    this._picking = null;
+  };
+
+  private _handleChannelPick = (e: CustomEvent<{ channelId: string }>) => {
+    this._addToChannel(e.detail.channelId);
+  };
+
+  private _handleChannelPickNew = async (e: CustomEvent<{ title: string }>) => {
+    try {
+      const channel = await garden.channels.create({ title: e.detail.title, description: null });
+      await this._addToChannel(channel.id);
+    } catch (err) {
+      this._picking = null;
+      this._actionError = errorText(err);
+    }
+  };
+
+  private async _addToChannel(channelId: string) {
+    const from = this._picking === 'move' ? this.sourceChannel?.id : undefined;
+    this._picking = null;
+    if (!this.block) return;
+    try {
+      await garden.connections.addBlocks([this.block.id], channelId, from);
+      this._actionError = null;
+      this.emit('block-connected', { blockId: this.block.id, channelId, moved: !!from });
+    } catch (e) {
+      this._actionError = errorText(e);
+    }
+  }
+
+  private _openDeleteConfirm = () => {
+    this._deleteConfirmOpen = true;
+  };
+
+  private _closeDeleteConfirm = () => {
+    this._deleteConfirmOpen = false;
+  };
+
+  private _handleDeleteConfirm = async () => {
+    this._deleteConfirmOpen = false;
+    if (!this.block) return;
+    const blockId = this.block.id;
+    try {
+      await garden.blocks.deleteBatch([blockId]);
+      this.emit('block-removed', { blockId });
+    } catch (e) {
+      this._actionError = errorText(e);
+    }
+  };
+
   private _handleMetadataModalClose = () => {
     this._metadataModalOpen = false;
   };
@@ -786,14 +886,27 @@ export class GardenBlockPage extends GardenView {
             .channelCount=${this.channels.length}
             @garden:channels-click=${this._handleChannelsClick}
           ></garden-archive-info>
-          <garden-button
-            class="edit-metadata"
-            variant="ghost"
-            size="sm"
-            @click=${this._handleEditMetadata}
-          >
-            Edit metadata
-          </garden-button>
+          <div class="block-actions">
+            <garden-button variant="ghost" size="sm" @click=${this._handleEditMetadata}>
+              Edit metadata
+            </garden-button>
+            <garden-button variant="ghost" size="sm" @click=${this._openAddPicker}>
+              Add to channel
+            </garden-button>
+            ${this.sourceChannel
+              ? html`
+                  <garden-button variant="ghost" size="sm" @click=${this._openMovePicker}>
+                    Move to channel
+                  </garden-button>
+                `
+              : nothing}
+            <garden-button variant="ghost" size="sm" @click=${this._openDeleteConfirm}>
+              Delete block
+            </garden-button>
+          </div>
+          ${this._actionError
+            ? html`<div class="action-error">${this._actionError}</div>`
+            : nothing}
         </div>
       </div>
 
@@ -826,6 +939,25 @@ export class GardenBlockPage extends GardenView {
         @garden:modal-close=${this._handleModalClose}
         @garden:channel-select=${this._handleChannelSelect}
       ></garden-channels-modal>
+
+      <garden-channel-picker
+        ?open=${this._picking !== null}
+        .channels=${this._pickerChannels}
+        modalTitle=${this._picking === 'move' ? 'Move Block to' : 'Add Block to'}
+        @garden:channel-pick=${this._handleChannelPick}
+        @garden:channel-pick-new=${this._handleChannelPickNew}
+        @garden:modal-close=${this._closePicker}
+      ></garden-channel-picker>
+
+      <garden-confirm-modal
+        ?open=${this._deleteConfirmOpen}
+        modalTitle="Delete Block"
+        message="Delete this block from Garden for good, from every channel? Scans in the imported folder are kept."
+        confirmText="Delete"
+        @garden:confirm=${this._handleDeleteConfirm}
+        @garden:cancel=${this._closeDeleteConfirm}
+        @garden:modal-close=${this._closeDeleteConfirm}
+      ></garden-confirm-modal>
 
       <!-- Metadata Modal -->
       <garden-metadata-modal

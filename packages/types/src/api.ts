@@ -193,6 +193,20 @@ export const blocks = {
   },
 
   /**
+   * Delete several blocks for good, with their media files.
+   */
+  deleteBatch(ids: BlockId[]): Promise<void> {
+    return safeInvoke<void>("block_delete_batch", { ids });
+  },
+
+  /**
+   * List every block that is in no channel, newest first.
+   */
+  listUnconnected(): Promise<Block[]> {
+    return safeInvoke<Block[]>("block_list_unconnected", {});
+  },
+
+  /**
    * Update a block.
    */
   update(id: BlockId, update: BlockUpdate): Promise<Block> {
@@ -247,6 +261,23 @@ export const connections = {
       blockIds,
       channelId,
       startingPosition,
+    });
+  },
+
+  /**
+   * Put blocks into a channel, skipping any already there. With
+   * `removeFrom`, the blocks are also taken out of that channel (a move).
+   * Resolves to the number of blocks newly added.
+   */
+  addBlocks(
+    blockIds: BlockId[],
+    channelId: ChannelId,
+    removeFrom?: ChannelId,
+  ): Promise<number> {
+    return safeInvoke<number>("connection_add_blocks", {
+      blockIds,
+      channelId,
+      removeFrom,
     });
   },
 

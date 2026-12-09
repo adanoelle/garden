@@ -12,6 +12,7 @@ import '@garden/components';
 export type Route =
   | { name: 'home' }
   | { name: 'channel'; id: string }
+  | { name: 'unsorted' }
   | { name: 'block'; id: string };
 
 /** Payload of the backend's `inbox:imported` event. */
@@ -102,6 +103,10 @@ export class GardenAppShell extends GardenView {
   @state()
   private blocksInChannel: Block[] = [];
 
+  /** Blocks that are in no channel */
+  @state()
+  private unsortedBlocks: Block[] = [];
+
   /** The channel the user navigated from when viewing a block */
   @state()
   private sourceChannel: Channel | null = null;
@@ -111,6 +116,9 @@ export class GardenAppShell extends GardenView {
 
   @state()
   private error: string | null = null;
+
+  /** Whether the block on show was opened from the unsorted view */
+  private openedFromUnsorted = false;
 
   /** Stops listening for inbox imports. */
   private unlistenInbox: UnlistenFn | null = null;
@@ -178,10 +186,15 @@ export class GardenAppShell extends GardenView {
           this.loadChannel(params.id);
         }
         break;
+      case 'unsorted':
+        this.route = { name: 'unsorted' };
+        this.loadUnsorted();
+        break;
       case 'block':
         if (params?.id) {
           // Save the current channel as the source channel when navigating to a block
-          this.sourceChannel = this.currentChannel;
+          this.sourceChannel = this.route.name === 'channel' ? this.currentChannel : null;
+          this.openedFromUnsorted = this.route.name === 'unsorted';
           this.route = { name: 'block', id: params.id };
           this.loadBlock(params.id);
         }
@@ -194,8 +207,12 @@ export class GardenAppShell extends GardenView {
     this.error = null;
 
     try {
-      const page = await garden.channels.list({ limit: 50 });
+      const [page, unsorted] = await Promise.all([
+        garden.channels.list({ limit: 50 }),
+        garden.blocks.listUnconnected(),
+      ]);
       this.channels = page.items;
+      this.unsortedBlocks = unsorted;
     } catch (e) {
       this.error = e instanceof GardenError ? `${e.code}: ${e.message}` : String(e);
     } finally {
@@ -214,6 +231,20 @@ export class GardenAppShell extends GardenView {
       ]);
       this.currentChannel = channel;
       this.blocksInChannel = blocks;
+    } catch (e) {
+      this.error = e instanceof GardenError ? `${e.code}: ${e.message}` : String(e);
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  private async loadUnsorted() {
+    this.loading = true;
+    this.error = null;
+    this.currentChannel = null;
+
+    try {
+      this.unsortedBlocks = await garden.blocks.listUnconnected();
     } catch (e) {
       this.error = e instanceof GardenError ? `${e.code}: ${e.message}` : String(e);
     } finally {
@@ -258,6 +289,39 @@ export class GardenAppShell extends GardenView {
   private handleBlockCreated = async () => {
     if (this.route.name === 'channel') {
       await this.loadChannel(this.route.id);
+    } else if (this.route.name === 'unsorted') {
+      await this.loadUnsorted();
+    }
+  };
+
+  private handleUnsortedSelected = () => {
+    this.navigateTo('unsorted');
+  };
+
+  /** A block was added to a channel from its own page. */
+  private handleBlockConnected = async (
+    e: CustomEvent<{ channelId: string; moved: boolean }>
+  ) => {
+    if (this.route.name !== 'block') return;
+    if (e.detail.moved) {
+      // The block left the channel it was opened from; follow it.
+      try {
+        this.sourceChannel = await garden.channels.get(e.detail.channelId);
+      } catch {
+        this.sourceChannel = null;
+      }
+    }
+    await this.loadBlock(this.route.id);
+  };
+
+  /** A block was deleted from its own page: go back to where it was opened. */
+  private handleBlockRemoved = () => {
+    if (this.sourceChannel) {
+      this.navigateTo('channel', { id: this.sourceChannel.id });
+    } else if (this.openedFromUnsorted) {
+      this.navigateTo('unsorted');
+    } else {
+      this.navigateTo('home');
     }
   };
 
@@ -364,6 +428,8 @@ export class GardenAppShell extends GardenView {
         return html`
           <garden-home-page
             .channels=${this.channels}
+            .unsortedCount=${this.unsortedBlocks.length}
+            @garden:unsorted-selected=${this.handleUnsortedSelected}
             @garden:channel-created=${this.handleChannelCreated}
             @garden:channel-deleted=${this.handleChannelDeleted}
             @garden:channel-selected=${this.handleChannelSelected}
@@ -380,6 +446,16 @@ export class GardenAppShell extends GardenView {
             @garden:navigate-block=${this.handleBlockSelected}
           ></garden-channel-page>
         `;
+      case 'unsorted':
+        return html`
+          <garden-channel-page
+            unsorted
+            .channel=${null}
+            .blocks=${this.unsortedBlocks}
+            @garden:blocks-updated=${this.handleBlockCreated}
+            @garden:navigate-block=${this.handleBlockSelected}
+          ></garden-channel-page>
+        `;
       case 'block':
         return html`
           <garden-block-page
@@ -389,6 +465,8 @@ export class GardenAppShell extends GardenView {
             @garden:notes-update=${this.handleNotesUpdate}
             @garden:metadata-update=${this.handleMetadataUpdate}
             @garden:navigate-channel=${this._handleNavigateToChannel}
+            @garden:block-connected=${this.handleBlockConnected}
+            @garden:block-removed=${this.handleBlockRemoved}
           ></garden-block-page>
         `;
       default:
