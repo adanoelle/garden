@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Disabled buttons, inputs, checkboxes, radios and menu items take a disabled text colour in place of fading, and playback bars stop animating when the system asks for reduced motion.
 - Saving metadata on an image or video block no longer drops fields from
   its content.
 - Emptying a field in the metadata dialog now clears it.

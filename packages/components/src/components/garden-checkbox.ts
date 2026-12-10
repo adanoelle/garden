@@ -26,7 +26,11 @@ export class GardenCheckbox extends GardenElement {
 
       :host([disabled]) {
         cursor: not-allowed;
-        opacity: 0.5;
+        color: var(--garden-fg-disabled);
+      }
+
+      :host([disabled]) .checkbox-control {
+        border-color: var(--garden-fg-disabled);
       }
 
       .checkbox {
@@ -79,6 +83,11 @@ export class GardenCheckbox extends GardenElement {
       :host([checked]) .checkbox-control {
         background-color: var(--garden-fg);
         color: var(--garden-bg);
+      }
+
+      /* Selected and disabled: the fill takes the disabled colour too */
+      :host([checked][disabled]) .checkbox-control {
+        background-color: var(--garden-fg-disabled);
       }
 
       :host([checked]:not([disabled])) .checkbox:hover .checkbox-control {

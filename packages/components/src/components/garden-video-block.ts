@@ -176,6 +176,12 @@ export class GardenVideoBlock extends GardenElement {
         position: relative;
       }
 
+      @media (prefers-reduced-motion: reduce) {
+        .progress-fill {
+          transition: none;
+        }
+      }
+
       /* Playhead indicator - small line at current position */
       .progress-fill::after {
         content: '';

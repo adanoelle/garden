@@ -77,7 +77,7 @@ export class GardenAudioBlock extends GardenElement {
       }
 
       .play-button:disabled {
-        opacity: 0.5;
+        color: var(--garden-fg-disabled);
         cursor: not-allowed;
       }
 
@@ -132,6 +132,12 @@ export class GardenAudioBlock extends GardenElement {
         background-color: var(--garden-fg);
         width: 0%;
         transition: width 0.1s linear;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .progress-fill {
+          transition: none;
+        }
       }
 
       /* Clickable progress overlay */

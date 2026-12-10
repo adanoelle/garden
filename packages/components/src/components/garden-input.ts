@@ -8,7 +8,7 @@ import { GardenElement } from '../GardenElement.js';
  * Interaction states:
  * - Rest: clean border, transparent background
  * - Focus: flat fill
- * - Disabled: 50% opacity, no interactions
+ * - Disabled: disabled text colour, no interactions
  *
  * @fires garden:input - On every keystroke
  * @fires garden:change - On blur or Enter (value committed)
@@ -74,7 +74,12 @@ export class GardenInput extends GardenElement {
       /* Disabled */
       input:disabled {
         cursor: not-allowed;
-        opacity: 0.5;
+        color: var(--garden-fg-disabled);
+        border-color: var(--garden-fg-disabled);
+      }
+
+      input:disabled::placeholder {
+        color: var(--garden-fg-disabled);
       }
 
       /* Read-only - subtle differentiation */
