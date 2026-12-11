@@ -111,7 +111,7 @@ export class GardenContextMenu extends GardenElement {
 
       /* Disabled */
       .menu-item.disabled {
-        opacity: 0.5;
+        color: var(--garden-fg-disabled);
         cursor: not-allowed;
       }
 

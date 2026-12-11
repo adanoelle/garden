@@ -81,7 +81,8 @@ export class GardenButton extends GardenElement {
       /* Disabled */
       button:disabled {
         cursor: not-allowed;
-        opacity: 0.5;
+        color: var(--garden-fg-disabled);
+        border-color: var(--garden-fg-disabled);
       }
       
       /* === VARIANTS === */

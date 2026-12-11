@@ -68,6 +68,13 @@ export class GardenWaveform extends GardenElement {
         transition: height 0.05s linear;
       }
 
+      @media (prefers-reduced-motion: reduce) {
+        .bar-ghost,
+        .bar-solid {
+          transition: none;
+        }
+      }
+
       /* Idle state */
       :host(:not([playing])) .bar-solid {
         height: 2px !important;

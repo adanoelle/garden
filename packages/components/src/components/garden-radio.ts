@@ -26,7 +26,11 @@ export class GardenRadio extends GardenElement {
 
       :host([disabled]) {
         cursor: not-allowed;
-        opacity: 0.5;
+        color: var(--garden-fg-disabled);
+      }
+
+      :host([disabled]) .radio-control {
+        border-color: var(--garden-fg-disabled);
       }
 
       .radio {
@@ -80,6 +84,11 @@ export class GardenRadio extends GardenElement {
       :host([checked]) .radio-control {
         background-color: var(--garden-fg);
         color: var(--garden-bg);
+      }
+
+      /* Selected and disabled: the fill takes the disabled colour too */
+      :host([checked][disabled]) .radio-control {
+        background-color: var(--garden-fg-disabled);
       }
 
       :host([checked]:not([disabled])) .radio:hover .radio-control {

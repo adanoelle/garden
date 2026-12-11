@@ -21,7 +21,7 @@ This is the core pattern for ALL interactive components:
 | Hover/Focus | Flat fill, text unchanged | `background-color: var(--garden-bg-hover)` or `var(--garden-bg-selected)` |
 | Active | Solid inversion | `background-color: var(--garden-fg); color: var(--garden-bg)` |
 | Pressed | Solid inversion (persists) | Same as active, but stays after release |
-| Disabled | 50% opacity, no interactions | `opacity: 0.5; cursor: not-allowed` |
+| Disabled | Disabled text colour, never opacity; no interactions | `color: var(--garden-fg-disabled); cursor: not-allowed` (and `border-color` where the border is ink) |
 
 ## Color Palette (Farrow & Ball inspired)
 

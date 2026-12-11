@@ -78,7 +78,8 @@ export class GardenBlock extends GardenElement {
       }
 
       .control-btn:disabled {
-        opacity: 0.5;
+        color: var(--garden-fg-disabled);
+        border-color: var(--garden-fg-disabled);
         cursor: not-allowed;
       }
 

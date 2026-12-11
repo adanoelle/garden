@@ -144,12 +144,17 @@ describe('GardenInput', () => {
       expect(input.disabled).to.be.true;
     });
 
-    it('applies disabled styles (opacity)', async () => {
-      const el = await fixture<GardenInput>(html`<garden-input disabled></garden-input>`);
+    it('applies disabled styles (the disabled colour, not opacity)', async () => {
+      // The token is set here so the test does not depend on tokens.css being loaded.
+      const el = await fixture<GardenInput>(
+        html`<garden-input disabled style="--garden-fg-disabled: rgb(1, 2, 3)"></garden-input>`
+      );
       const input = queryShadow<HTMLInputElement>(el, 'input')!;
       const styles = getComputedStyle(input);
 
-      expect(styles.opacity).to.equal('0.5');
+      expect(styles.color).to.equal('rgb(1, 2, 3)');
+      expect(styles.borderTopColor).to.equal('rgb(1, 2, 3)');
+      expect(styles.opacity).to.equal('1');
     });
   });
 
