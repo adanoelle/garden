@@ -33,6 +33,11 @@ export {
   isFullscreen,
   toggleFullscreen,
   isFullscreenSupported,
+  needsWindowControls,
+  minimizeWindow,
+  toggleMaximizeWindow,
+  closeWindow,
+  startWindowDrag,
 } from "./window.js";
 
 // Re-export validators and type guards

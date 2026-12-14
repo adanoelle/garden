@@ -107,6 +107,54 @@ export function isFullscreenSupported(): boolean {
 }
 
 /**
+ * Whether the app must draw its own minimise, maximise and close controls:
+ * true in the desktop app when the system gives the window no title bar (as
+ * on Linux, see tauri.linux.conf.json). False in a browser, and wherever the
+ * system draws its own.
+ */
+export async function needsWindowControls(): Promise<boolean> {
+  if (!isTauri()) return false;
+  try {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    return !(await getCurrentWindow().isDecorated());
+  } catch {
+    return false;
+  }
+}
+
+/** Minimise the window. Does nothing in a browser. */
+export async function minimizeWindow(): Promise<void> {
+  if (!isTauri()) return;
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  await getCurrentWindow().minimize();
+}
+
+/** Maximise the window, or restore it if it is maximised. Does nothing in a browser. */
+export async function toggleMaximizeWindow(): Promise<void> {
+  if (!isTauri()) return;
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  await getCurrentWindow().toggleMaximize();
+}
+
+/** Close the window. Does nothing in a browser. */
+export async function closeWindow(): Promise<void> {
+  if (!isTauri()) return;
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  await getCurrentWindow().close();
+}
+
+/**
+ * Begin moving the window with the pointer. Call it from a mousedown on the
+ * part of the interface that stands in for a title bar. Does nothing in a
+ * browser.
+ */
+export async function startWindowDrag(): Promise<void> {
+  if (!isTauri()) return;
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  await getCurrentWindow().startDragging();
+}
+
+/**
  * Unified window utilities.
  */
 export const gardenWindow = {
@@ -115,6 +163,11 @@ export const gardenWindow = {
   isFullscreen,
   toggleFullscreen,
   isFullscreenSupported,
+  needsWindowControls,
+  minimizeWindow,
+  toggleMaximizeWindow,
+  closeWindow,
+  startWindowDrag,
 };
 
 export default gardenWindow;
