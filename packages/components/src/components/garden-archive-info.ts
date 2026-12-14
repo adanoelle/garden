@@ -48,6 +48,7 @@ export class GardenArchiveInfo extends GardenElement {
 
       .label {
         color: var(--garden-fg-muted);
+        text-transform: lowercase;
         min-width: 80px;
         text-align: right;
         flex-shrink: 0;
@@ -55,6 +56,17 @@ export class GardenArchiveInfo extends GardenElement {
 
       .value {
         color: var(--garden-fg);
+      }
+
+      /* Dates, page numbers and counts are data: set in mono */
+      .value.data,
+      .channels-link {
+        font-family: var(--garden-font-mono);
+      }
+
+      .value.kind,
+      .channels-link {
+        text-transform: lowercase;
       }
 
       /* Links have muted color, underline on hover */
@@ -158,14 +170,14 @@ export class GardenArchiveInfo extends GardenElement {
         ${this.archivedAt ? html`
           <div class="info-row">
             <span class="label">Archived</span>
-            <span class="value">${this._formatDate(this.archivedAt)}</span>
+            <span class="value data">${this._formatDate(this.archivedAt)}</span>
           </div>
         ` : nothing}
 
         ${this.type ? html`
           <div class="info-row">
             <span class="label">Type</span>
-            <span class="value">${this.type}</span>
+            <span class="value kind">${this.type}</span>
           </div>
         ` : nothing}
 
@@ -197,14 +209,14 @@ export class GardenArchiveInfo extends GardenElement {
         ${this.originalDate ? html`
           <div class="info-row">
             <span class="label">Date</span>
-            <span class="value">${this.originalDate}</span>
+            <span class="value data">${this.originalDate}</span>
           </div>
         ` : nothing}
 
         ${this.sourcePage ? html`
           <div class="info-row">
             <span class="label">Page</span>
-            <span class="value">${this.sourcePage}</span>
+            <span class="value data">${this.sourcePage}</span>
           </div>
         ` : nothing}
 

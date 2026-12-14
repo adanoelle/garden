@@ -48,6 +48,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Window controls on Linux, where the window has no system title bar:
   minimise, maximise and close at the end of the header. Dragging the empty
   part of the header moves the window, and a double-click there maximises it.
+- Dialogs and the block page follow the look. Dialog titles and all buttons
+  are lowercase; rules are hairlines. A block's page is headed by the
+  block's own name, with a small line above it leading back to its channel,
+  and its dates and counts are set in mono.
 
 ### Fixed
 
@@ -58,6 +62,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The development shell uses a current package set and Node 22. With the
   older set, the desktop app opened a blank window on Linux systems whose
   graphics drivers need a newer C library than the shell provided.
+- The delete button in a confirm dialog kept its text readable on hover; it
+  had turned the colour of its background.
+- The way back from a block's page works from the keyboard.
 
 ## [0.1.0] - 2026-01-23
 

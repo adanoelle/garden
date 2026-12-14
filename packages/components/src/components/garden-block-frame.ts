@@ -124,8 +124,13 @@ export class GardenBlockFrame extends GardenElement {
       }
 
       .menu-button:hover {
-        border-color: var(--garden-fg);
+        background: var(--garden-bg-selected);
         color: var(--garden-fg);
+      }
+
+      .menu-button:active {
+        background: var(--garden-fg);
+        color: var(--garden-bg);
       }
 
       .menu-button:focus-visible {
