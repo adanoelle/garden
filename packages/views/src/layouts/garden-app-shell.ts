@@ -3,7 +3,15 @@ import { customElement, state } from 'lit/decorators.js';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { GardenView } from '../GardenView.js';
 import { setGround, storedGround, type Ground } from '../lib/ground.js';
-import { garden, GardenError } from '@garden/types';
+import {
+  garden,
+  GardenError,
+  needsWindowControls,
+  minimizeWindow,
+  toggleMaximizeWindow,
+  closeWindow,
+  startWindowDrag,
+} from '@garden/types';
 import type { Channel, Block, BlockUpdate } from '@garden/types';
 import type { MetadataValues } from '@garden/components';
 
@@ -99,6 +107,55 @@ export class GardenAppShell extends GardenView {
       .ground-label {
         color: var(--garden-fg-muted);
         padding-right: var(--garden-space-2);
+      }
+
+      /* Window controls, drawn by the app where the system gives the window
+         no title bar. Three hairline glyphs in cells the height of a tab,
+         set off from the rest of the header by a short vertical hairline. */
+      .window-controls {
+        display: flex;
+        align-items: stretch;
+        align-self: stretch;
+        gap: var(--garden-space-1);
+        padding-left: var(--garden-space-4);
+        border-left: 1px solid var(--garden-line);
+      }
+
+      .window-control {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        min-height: 24px;
+        padding: 0;
+        color: var(--garden-fg-muted);
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+      }
+
+      .window-control svg {
+        display: block;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1;
+      }
+
+      .window-control:hover {
+        color: var(--garden-fg);
+        background: var(--garden-bg-hover);
+      }
+
+      /* Close inverts on hover; it does not turn red. */
+      .window-control.close:hover,
+      .window-control:active {
+        color: var(--garden-bg);
+        background: var(--garden-fg);
+      }
+
+      .window-control:focus-visible {
+        outline: var(--garden-focus-ring);
+        outline-offset: -2px;
       }
 
       .tab[aria-pressed='true'] {
@@ -238,6 +295,31 @@ export class GardenAppShell extends GardenView {
     setGround(ground);
   }
 
+  /** Whether to draw minimise, maximise and close: only where the system does not */
+  @state()
+  private windowControls = false;
+
+  private handleMinimize = () => void minimizeWindow();
+
+  private handleMaximize = () => void toggleMaximizeWindow();
+
+  private handleClose = () => void closeWindow();
+
+  /**
+   * The empty part of the header stands in for a title bar: a press drags the
+   * window and a double-click maximises it. Tauri's own drag-region attribute
+   * is not used, because its listener sits on the document and cannot see
+   * which element inside this shadow root was pressed.
+   */
+  private handleHeaderMouseDown = (e: MouseEvent) => {
+    if (!this.windowControls || e.button !== 0) return;
+    const pressed = e.composedPath()[0];
+    if (pressed instanceof Element && pressed.closest('button, a, input, select, textarea')) return;
+    e.preventDefault();
+    if (e.detail === 2) void toggleMaximizeWindow();
+    else void startWindowDrag();
+  };
+
   private chooseToned = () => this.chooseGround('toned');
 
   private chooseNeutral = () => this.chooseGround('neutral');
@@ -248,6 +330,9 @@ export class GardenAppShell extends GardenView {
     this.addEventListener('garden:navigate-back', this.handleNavigateBack);
     this.loadInitialData();
     this.listenForInbox();
+    void needsWindowControls().then((needed) => {
+      this.windowControls = needed;
+    });
   }
 
   override disconnectedCallback() {
@@ -524,7 +609,7 @@ export class GardenAppShell extends GardenView {
 
     return html`
       <div class="frame">
-        <header>
+        <header @mousedown=${this.handleHeaderMouseDown}>
           <span class="logo">garden</span>
           <nav aria-label="Sections">
             <button
@@ -559,6 +644,43 @@ export class GardenAppShell extends GardenView {
               neutral
             </button>
           </div>
+          ${this.windowControls
+            ? html`
+                <div class="window-controls" role="group" aria-label="Window">
+                  <button
+                    class="window-control"
+                    aria-label="Minimise"
+                    title="minimise"
+                    @click=${this.handleMinimize}
+                  >
+                    <svg viewBox="0 0 11 11" width="11" height="11" aria-hidden="true">
+                      <line x1="1.5" y1="5.5" x2="9.5" y2="5.5"></line>
+                    </svg>
+                  </button>
+                  <button
+                    class="window-control"
+                    aria-label="Maximise"
+                    title="maximise"
+                    @click=${this.handleMaximize}
+                  >
+                    <svg viewBox="0 0 11 11" width="11" height="11" aria-hidden="true">
+                      <rect x="1.5" y="1.5" width="8" height="8"></rect>
+                    </svg>
+                  </button>
+                  <button
+                    class="window-control close"
+                    aria-label="Close"
+                    title="close"
+                    @click=${this.handleClose}
+                  >
+                    <svg viewBox="0 0 11 11" width="11" height="11" aria-hidden="true">
+                      <line x1="1.5" y1="1.5" x2="9.5" y2="9.5"></line>
+                      <line x1="9.5" y1="1.5" x2="1.5" y2="9.5"></line>
+                    </svg>
+                  </button>
+                </div>
+              `
+            : nothing}
         </header>
 
         <div class="body">

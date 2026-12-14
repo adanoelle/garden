@@ -45,6 +45,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   edge.
 - Delete blocks for good, one at a time or as a selection. Their media
   files are removed; scans kept in the inbox's `imported` folder are not.
+- Window controls on Linux, where the window has no system title bar:
+  minimise, maximise and close at the end of the header. Dragging the empty
+  part of the header moves the window, and a double-click there maximises it.
 
 ### Fixed
 
