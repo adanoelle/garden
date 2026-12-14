@@ -35,6 +35,9 @@
         ];
 
         linuxDeps = with pkgs; lib.optionals stdenv.isLinux [
+          # File watcher for `just dev-rust`. Linux only: it is not cached for
+          # macOS in this package set, and building it there crashes the linker.
+          cargo-watch
           webkitgtk_4_1
           gtk3
           libsoup_3
@@ -56,12 +59,11 @@
         devShells.default = pkgs.mkShell {
           buildInputs = with pkgs; [
             # Node.js ecosystem
-            nodejs_20
+            nodejs_22
             pnpm
 
             # Rust toolchain
             rustToolchain
-            cargo-watch      # File watcher for Rust development
 
             # Build orchestration
             just             # Task runner (our single entry point)

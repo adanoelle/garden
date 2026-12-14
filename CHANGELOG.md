@@ -55,6 +55,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Saving metadata on an image or video block no longer drops fields from
   its content.
 - Emptying a field in the metadata dialog now clears it.
+- The development shell uses a current package set and Node 22. With the
+  older set, the desktop app opened a blank window on Linux systems whose
+  graphics drivers need a newer C library than the shell provided.
 
 ## [0.1.0] - 2026-01-23
 
