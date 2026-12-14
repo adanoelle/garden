@@ -46,7 +46,7 @@ export class GardenModal extends GardenElement {
       .modal {
         position: relative;
         background-color: var(--garden-bg);
-        border: var(--garden-border-width) solid var(--garden-fg);
+        border: var(--garden-border-width) solid var(--garden-line);
         max-width: min(500px, calc(100vw - var(--garden-space-8)));
         max-height: calc(100vh - var(--garden-space-8));
         display: flex;
@@ -84,13 +84,14 @@ export class GardenModal extends GardenElement {
         align-items: center;
         justify-content: space-between;
         padding: var(--garden-space-3) var(--garden-space-4);
-        border-bottom: var(--garden-border-width) solid var(--garden-fg);
-        background-color: var(--garden-bg-subtle);
+        border-bottom: var(--garden-border-width) solid var(--garden-line);
       }
 
       .modal-title {
-        font-size: var(--garden-text-sm);
-        font-weight: 400;
+        /* Lowercase by style, so the words keep their case for a reader */
+        text-transform: lowercase;
+        font-size: var(--garden-text-base);
+        font-weight: 500;
         margin: 0;
       }
 
@@ -98,8 +99,8 @@ export class GardenModal extends GardenElement {
       .close-btn {
         appearance: none;
         background: transparent;
-        border: var(--garden-border-width) solid var(--garden-fg);
-        color: var(--garden-fg);
+        border: 0;
+        color: var(--garden-fg-muted);
         font-family: var(--garden-font-ui);
         font-size: var(--garden-text-sm);
         width: 1.75em;
@@ -139,8 +140,7 @@ export class GardenModal extends GardenElement {
         gap: var(--garden-space-2);
         justify-content: flex-end;
         padding: var(--garden-space-3) var(--garden-space-4);
-        border-top: var(--garden-border-width) solid var(--garden-fg);
-        background-color: var(--garden-bg-subtle);
+        border-top: var(--garden-border-width) solid var(--garden-line);
       }
 
       /* Hidden state */

@@ -88,7 +88,7 @@ export class GardenSearchModal extends GardenElement {
       /* Search input container */
       .search-input-container {
         padding: var(--garden-space-3);
-        border-bottom: 1px solid var(--garden-fg-muted);
+        border-bottom: 1px solid var(--garden-line);
       }
 
       .search-input {
@@ -140,7 +140,7 @@ export class GardenSearchModal extends GardenElement {
         padding: var(--garden-space-3);
         text-decoration: none;
         color: var(--garden-fg);
-        border-bottom: 1px solid var(--garden-fg-muted);
+        border-bottom: 1px solid var(--garden-line);
         cursor: pointer;
         transition: all var(--garden-duration-fast) var(--garden-ease-out);
       }

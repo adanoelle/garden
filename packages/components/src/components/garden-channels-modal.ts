@@ -65,12 +65,14 @@ export class GardenChannelsModal extends GardenElement {
         justify-content: space-between;
         align-items: center;
         padding-bottom: var(--garden-space-3);
-        border-bottom: 1px solid var(--garden-fg-muted);
+        border-bottom: 1px solid var(--garden-line);
       }
 
       .title {
-        font-size: var(--garden-text-lg);
-        font-weight: 400;
+        /* Lowercase by style, so the words keep their case for a reader */
+        text-transform: lowercase;
+        font-size: var(--garden-text-base);
+        font-weight: 500;
         margin: 0;
       }
 

@@ -45,6 +45,8 @@ export class GardenButton extends GardenElement {
         font-size: var(--garden-text-sm);
         line-height: var(--garden-leading-tight);
         text-decoration: none;
+        /* Interface labels are lowercase by style, not in the source */
+        text-transform: lowercase;
         white-space: nowrap;
         
         /* Visual - Rest state */
@@ -87,14 +89,11 @@ export class GardenButton extends GardenElement {
       
       /* === VARIANTS === */
       
-      /* Ghost variant - no border at rest */
+      /* Ghost variant - no border; hover is the flat fill alone */
       :host([variant="ghost"]) button {
         border-color: transparent;
       }
       
-      :host([variant="ghost"]) button:hover:not(:disabled) {
-        border-color: var(--garden-fg);
-      }
       
       /* Solid variant - inverted at rest */
       :host([variant="solid"]) button {
