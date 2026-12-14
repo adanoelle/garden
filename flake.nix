@@ -56,7 +56,7 @@
         devShells.default = pkgs.mkShell {
           buildInputs = with pkgs; [
             # Node.js ecosystem
-            nodejs_20
+            nodejs_22
             pnpm
 
             # Rust toolchain
