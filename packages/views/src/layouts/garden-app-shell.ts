@@ -735,6 +735,7 @@ export class GardenAppShell extends GardenView {
             @garden:block-deleted=${this.handleBlockDeleted}
             @garden:blocks-updated=${this.handleBlockCreated}
             @garden:navigate-block=${this.handleBlockSelected}
+            @garden:navigate-channel=${this._handleNavigateToChannel}
           ></garden-channel-page>
         `;
       case 'unsorted':

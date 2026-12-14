@@ -140,17 +140,12 @@ export class GardenArchiveInfo extends GardenElement {
   @property({ type: Number })
   channelCount?: number;
 
+  /** A date as year-month-day, in local time, as the channel page writes it. */
   private _formatDate(dateStr: string): string {
-    try {
-      const date = new Date(dateStr);
-      return date.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      });
-    } catch {
-      return dateStr;
-    }
+    const d = new Date(dateStr);
+    if (Number.isNaN(d.getTime())) return dateStr;
+    const two = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
   }
 
   private _handleSourceClick(e: MouseEvent) {

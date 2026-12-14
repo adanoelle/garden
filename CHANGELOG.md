@@ -52,6 +52,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   are lowercase; rules are hairlines. A block's page is headed by the
   block's own name, with a small line above it leading back to its channel,
   and its dates and counts are set in mono.
+- In the index view, an open block lists the other channels it is in
+  ("also in"); a name there goes to that channel.
+- Dates are written one way, year-month-day, in the grid, the index, the
+  drawer and a block's page.
 
 ### Fixed
 
