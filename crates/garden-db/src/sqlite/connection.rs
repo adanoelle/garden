@@ -109,7 +109,7 @@ impl ConnectionRepository for SqliteConnectionRepository {
             SELECT
                 b.id, b.content_type, b.content_json, b.created_at, b.updated_at,
                 b.source_url, b.source_title, b.creator, b.original_date, b.notes,
-                b.source_page, b.source_place,
+                b.source_page, b.source_place, b.title,
                 c.position
             FROM blocks b
             INNER JOIN connections c ON b.id = c.block_id
@@ -152,7 +152,7 @@ impl ConnectionRepository for SqliteConnectionRepository {
             SELECT
                 b.id, b.content_type, b.content_json, b.created_at, b.updated_at,
                 b.source_url, b.source_title, b.creator, b.original_date, b.notes,
-                b.source_page, b.source_place,
+                b.source_page, b.source_place, b.title,
                 0 AS position
             FROM blocks b
             WHERE NOT EXISTS (SELECT 1 FROM connections c WHERE c.block_id = b.id)
@@ -298,6 +298,7 @@ struct BlockWithPositionRow {
     notes: Option<String>,
     source_page: Option<String>,
     source_place: Option<String>,
+    title: Option<String>,
     position: i32,
 }
 
@@ -320,6 +321,7 @@ impl BlockWithPositionRow {
                 original_date: self.original_date,
                 source_page: self.source_page,
                 source_place: self.source_place,
+                title: self.title,
                 notes: self.notes,
             },
             self.position,

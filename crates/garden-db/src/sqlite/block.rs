@@ -31,8 +31,8 @@ impl BlockRepository for SqliteBlockRepository {
             r#"
             INSERT INTO blocks (id, content_type, content_json, created_at, updated_at,
                                source_url, source_title, creator, original_date, notes,
-                               source_page, source_place)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+                               source_page, source_place, title)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
             "#,
         )
         .bind(&block.id.0)
@@ -47,6 +47,7 @@ impl BlockRepository for SqliteBlockRepository {
         .bind(&block.notes)
         .bind(&block.source_page)
         .bind(&block.source_place)
+        .bind(&block.title)
         .execute(&self.pool)
         .await
         .map_err(crate::error::DbError::from)?;
@@ -70,8 +71,8 @@ impl BlockRepository for SqliteBlockRepository {
                 r#"
                 INSERT INTO blocks (id, content_type, content_json, created_at, updated_at,
                                    source_url, source_title, creator, original_date, notes,
-                                   source_page, source_place)
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+                                   source_page, source_place, title)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
                 "#,
             )
             .bind(&block.id.0)
@@ -86,6 +87,7 @@ impl BlockRepository for SqliteBlockRepository {
             .bind(&block.notes)
             .bind(&block.source_page)
             .bind(&block.source_place)
+            .bind(&block.title)
             .execute(&mut *tx)
             .await
             .map_err(crate::error::DbError::from)?;
@@ -101,7 +103,7 @@ impl BlockRepository for SqliteBlockRepository {
             r#"
             SELECT id, content_type, content_json, created_at, updated_at,
                    source_url, source_title, creator, original_date, notes,
-                   source_page, source_place
+                   source_page, source_place, title
             FROM blocks
             WHERE id = $1
             "#,
@@ -127,7 +129,7 @@ impl BlockRepository for SqliteBlockRepository {
             SET content_type = $2, content_json = $3, updated_at = $4,
                 source_url = $5, source_title = $6, creator = $7,
                 original_date = $8, notes = $9,
-                source_page = $10, source_place = $11
+                source_page = $10, source_place = $11, title = $12
             WHERE id = $1
             "#,
         )
@@ -142,6 +144,7 @@ impl BlockRepository for SqliteBlockRepository {
         .bind(&block.notes)
         .bind(&block.source_page)
         .bind(&block.source_place)
+        .bind(&block.title)
         .execute(&self.pool)
         .await
         .map_err(crate::error::DbError::from)?;
@@ -201,6 +204,7 @@ struct BlockRow {
     notes: Option<String>,
     source_page: Option<String>,
     source_place: Option<String>,
+    title: Option<String>,
 }
 
 impl BlockRow {
@@ -221,6 +225,7 @@ impl BlockRow {
             original_date: self.original_date,
             source_page: self.source_page,
             source_place: self.source_place,
+            title: self.title,
             notes: self.notes,
         })
     }

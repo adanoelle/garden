@@ -268,6 +268,7 @@ export const BlockSchema = z.object({
   original_date: z.string().nullable(),
   source_page: z.string().nullable(),
   source_place: z.string().nullable(),
+  title: z.string().nullable(),
   notes: z.string().nullable(),
 });
 

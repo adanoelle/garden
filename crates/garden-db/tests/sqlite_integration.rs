@@ -253,6 +253,70 @@ async fn unconnected_blocks_lists_blocks_in_no_channel() {
 }
 
 #[tokio::test]
+async fn block_title_round_trip() {
+    let db = setup_db().await;
+    let blocks = db.block_repository();
+    let channels = db.channel_repository();
+    let connections = db.connection_repository();
+
+    // A block made without a title has none.
+    let plain = Block::text("Untitled");
+    blocks.create(&plain).await.expect("Failed to create");
+    let stored_plain = blocks
+        .get(&plain.id)
+        .await
+        .expect("Failed to get")
+        .expect("Block not found");
+    assert_eq!(stored_plain.title, None);
+
+    let mut block = Block::text("A plate");
+    block.title = Some("Acanthus border".to_string());
+    blocks.create(&block).await.expect("Failed to create");
+
+    // Read back directly.
+    let stored = blocks
+        .get(&block.id)
+        .await
+        .expect("Failed to get")
+        .expect("Block not found");
+    assert_eq!(stored.title, Some("Acanthus border".to_string()));
+
+    // Read back through a channel, which uses a separate query.
+    let channel = Channel::new("Ornament");
+    channels.create(&channel).await.expect("Failed to create");
+    connections
+        .connect(&block.id, &channel.id, 0)
+        .await
+        .expect("Failed to connect");
+    let in_channel = connections
+        .get_blocks_in_channel(&channel.id)
+        .await
+        .expect("Failed to list");
+    assert_eq!(in_channel[0].0.title, Some("Acanthus border".to_string()));
+
+    // Rename, then clear.
+    let mut changed = stored;
+    changed.title = Some("Acanthus".to_string());
+    blocks.update(&changed).await.expect("Failed to update");
+    let renamed = blocks
+        .get(&block.id)
+        .await
+        .expect("Failed to get")
+        .expect("Block not found");
+    assert_eq!(renamed.title, Some("Acanthus".to_string()));
+
+    let mut cleared = renamed;
+    cleared.title = None;
+    blocks.update(&cleared).await.expect("Failed to update");
+    let stored_cleared = blocks
+        .get(&block.id)
+        .await
+        .expect("Failed to get")
+        .expect("Block not found");
+    assert_eq!(stored_cleared.title, None);
+}
+
+#[tokio::test]
 async fn block_source_page_and_place_round_trip() {
     let db = setup_db().await;
     let blocks = db.block_repository();

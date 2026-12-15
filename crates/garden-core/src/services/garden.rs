@@ -147,6 +147,7 @@ where
         block.original_date = new_block.original_date;
         block.source_page = new_block.source_page;
         block.source_place = new_block.source_place;
+        block.title = new_block.title;
         block.notes = new_block.notes;
 
         self.blocks.create(&block).await?;
@@ -211,6 +212,9 @@ where
         }
         if let Some(field_update) = update.source_place {
             block.source_place = field_update.apply(block.source_place);
+        }
+        if let Some(field_update) = update.title {
+            block.title = field_update.apply(block.title);
         }
         if let Some(field_update) = update.notes {
             block.notes = field_update.apply(block.notes);
@@ -858,6 +862,54 @@ mod tests {
 
         assert_eq!(updated2.source_url, None);
         assert_eq!(updated2.creator, Some("John Doe".to_string()));
+    }
+
+    #[tokio::test]
+    async fn block_title_is_kept_set_and_cleared() {
+        let service = test_service();
+        let mut new_block = NewBlock::text("A plate");
+        new_block.title = Some("Acanthus border".to_string());
+
+        let block = service.create_block(new_block).await.unwrap();
+        let fetched = service.get_block(&block.id).await.unwrap();
+        assert_eq!(fetched.title, Some("Acanthus border".to_string()));
+
+        let renamed = service
+            .update_block(
+                &block.id,
+                BlockUpdate {
+                    title: Some(FieldUpdate::Set("Acanthus".to_string())),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(renamed.title, Some("Acanthus".to_string()));
+
+        // Omitting the title keeps it; clearing it removes it.
+        let kept = service
+            .update_block(
+                &block.id,
+                BlockUpdate {
+                    creator: Some(FieldUpdate::Set("Anon.".to_string())),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(kept.title, Some("Acanthus".to_string()));
+
+        let cleared = service
+            .update_block(
+                &block.id,
+                BlockUpdate {
+                    title: Some(FieldUpdate::Clear),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(cleared.title, None);
     }
 
     #[tokio::test]

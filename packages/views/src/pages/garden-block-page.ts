@@ -3,10 +3,13 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { GardenView } from '../GardenView.js';
 import type { Block, Channel } from '@garden/types';
-import { garden, getMediaAssetUrl, isTauri, blockDisplayName } from '@garden/types';
+import { garden, getMediaAssetUrl, isTauri, blockDisplayName, formatDay } from '@garden/types';
 import { emptyMetadataValues } from '@garden/components';
 import type { MetadataValues, ContextMenuItem, PickableChannel } from '@garden/components';
 import { listAllChannels, errorText } from '../lib/sorting.js';
+
+/** What the caption's form holds: the entry's fields and the note. */
+type CaptionDraft = MetadataValues & { notes: string };
 
 /**
  * Fullscreen mode states for media viewing
@@ -17,27 +20,15 @@ type FullscreenMode = 'normal' | 'gallery' | 'immersive';
 import '@garden/components';
 
 /**
- * Channel item for display in the channels modal.
- */
-interface ChannelDisplayItem {
-  id: string;
-  title: string;
-  description?: string;
-  blockCount?: number;
-}
-
-/**
  * Block detail page showing a single block with archive metadata.
  *
  * Layout:
- * - Two-column layout: block frame (>50%) on left, archive info on right
+ * - Two columns: the block's frame, and its caption at the foot of it on the right
  * - Context menu accessible via ellipsis button on block frame
- * - Notes section spanning full width below
- * - Channels modal for showing connected channels
+ * - The caption turns into a form in place when one of its lines is clicked
  *
- * @fires garden:notes-update - When notes are saved
- * @fires garden:navigate-channel - When a channel is selected from modal
- * @fires garden:metadata-update - When metadata is saved
+ * @fires garden:navigate-channel - When one of the block's channels is chosen
+ * @fires garden:metadata-update - When the caption is saved; carries the note
  */
 @customElement('garden-block-page')
 export class GardenBlockPage extends GardenView {
@@ -63,6 +54,12 @@ export class GardenBlockPage extends GardenView {
         margin: 0 0 var(--garden-space-2) calc(-1 * var(--garden-space-2));
         font-size: var(--garden-text-sm);
         color: var(--garden-fg-muted);
+      }
+
+      /* Where you are: the block's name, at the end of the way back */
+      .breadcrumb-here {
+        color: var(--garden-fg);
+        overflow-wrap: anywhere;
       }
 
       .breadcrumb-link {
@@ -93,83 +90,204 @@ export class GardenBlockPage extends GardenView {
         outline-offset: -2px;
       }
 
-      /* The block's own name, in the size and weight of a channel title */
-      .title {
-        margin: 0;
-        font-size: var(--garden-text-3xl);
-        font-weight: 500;
-        line-height: var(--garden-leading-tight);
-        color: var(--garden-fg);
-        overflow-wrap: anywhere;
-      }
-
-      /* Main content area - two column layout */
+      /* Main content area: the block, and its caption at the foot of it */
       .main-content {
         display: flex;
         gap: var(--garden-space-8);
         margin-bottom: var(--garden-space-6);
-        align-items: flex-start; /* Align info column to top of frame */
+        align-items: flex-end;
       }
 
-      /* Block frame on the left - takes >50% width */
       .frame-column {
         flex: 1;
-        min-width: 55%;
-        max-width: 65%;
+        min-width: 0;
       }
 
-      /* Archive info on the right - aligned to top */
-      .info-column {
-        --garden-info-label-width: 5rem;
+      /* The caption: a label beside the block, as in a museum. It names the
+         block, says who made it and where it is from, and carries the note.
+         Nothing in it is labelled until it is being edited. */
+      .caption {
         flex-shrink: 0;
-        width: auto;
-        min-width: 180px;
-        max-width: 280px;
+        width: 16rem;
+        display: flex;
+        flex-direction: column;
+        gap: var(--garden-space-4);
+        font-size: var(--garden-text-sm);
+        line-height: var(--garden-leading-normal, 1.5);
+        color: var(--garden-fg);
+        overflow-wrap: anywhere;
       }
 
-      /* What can be done with the block: a list of text buttons under the
-         info list, on the same left edge as its values */
-      .block-actions {
+      .caption p {
+        margin: 0;
+      }
+
+      .caption-head {
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        margin-top: var(--garden-space-4);
-        padding-top: var(--garden-space-3);
-        /* The info list's label column and its gap, less the button's own
-           padding, so the words line up with the values. The width is the
-           property the info list reads, set on the column below. */
-        margin-left: calc(var(--garden-info-label-width) + var(--garden-space-3) - var(--garden-space-2));
+        gap: 2px;
       }
 
-      .action {
-        font: inherit;
-        font-size: var(--garden-text-sm);
+      .title {
+        margin: 0;
+        font-size: var(--garden-text-base);
+        font-weight: 500;
+        line-height: var(--garden-leading-tight);
+        color: var(--garden-fg);
+      }
+
+      .caption .quiet {
         color: var(--garden-fg-muted);
+      }
+
+      .caption .note {
+        color: var(--garden-fg-muted);
+        white-space: pre-wrap;
+      }
+
+      /* Words that act: the entry's own lines (which open the form), the
+         prompts for lines not yet written, channel names, and the actions */
+      .word {
+        font: inherit;
+        color: inherit;
         background: transparent;
         border: 0;
-        padding: var(--garden-space-1) var(--garden-space-2);
+        padding: 0;
+        margin: 0;
         cursor: pointer;
         text-align: left;
+        overflow-wrap: anywhere;
+      }
+
+      .word.prompt,
+      .word.act {
+        color: var(--garden-fg-muted);
         text-transform: lowercase;
       }
 
-      .action:hover {
+      .word:hover:not(:focus-visible) {
         color: var(--garden-fg);
-        box-shadow: inset 0 0 0 1px var(--garden-line);
+        outline: 1px solid var(--garden-line);
+        outline-offset: 3px;
       }
 
-      .action:active {
+      .word:active {
         color: var(--garden-bg);
         background: var(--garden-fg);
       }
 
-      .action:focus-visible {
+      .word:focus-visible {
         outline: var(--garden-focus-ring);
-        outline-offset: -2px;
+        outline-offset: 2px;
+      }
+
+      .out {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .out:hover {
+        text-decoration: underline;
+      }
+
+      .out:focus-visible {
+        outline: var(--garden-focus-ring);
+        outline-offset: 2px;
+      }
+
+      .places {
+        padding-top: var(--garden-space-3);
+        border-top: 1px solid var(--garden-line);
+      }
+
+      /* The channel this block was reached from */
+      .places .here {
+        background: var(--garden-bg-selected);
+        padding: 0 var(--garden-space-1);
+      }
+
+      .acts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--garden-space-1) var(--garden-space-4);
+      }
+
+      .facts {
+        font-family: var(--garden-font-mono);
+        font-size: var(--garden-text-xs);
+        color: var(--garden-fg-muted);
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* The caption as a form: the same lines in the same order, each an
+         underline with its name above */
+      .caption-form {
+        gap: var(--garden-space-3);
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      .field label {
+        font-size: var(--garden-text-xs);
+        color: var(--garden-fg-muted);
+        text-transform: lowercase;
+      }
+
+      .field input,
+      .field textarea {
+        font: inherit;
+        color: var(--garden-fg);
+        background: transparent;
+        border: 0;
+        border-bottom: 1px solid var(--garden-line);
+        border-radius: 0;
+        padding: 2px 0 3px;
+        margin: 0;
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        resize: vertical;
+      }
+
+      .field input::placeholder,
+      .field textarea::placeholder {
+        color: var(--garden-fg-disabled);
+      }
+
+      .field input:focus,
+      .field textarea:focus {
+        outline: none;
+        border-bottom: 2px solid var(--garden-accent);
+        padding-bottom: 2px;
+      }
+
+      .field .title-input {
+        font-size: var(--garden-text-base);
+        font-weight: 500;
+      }
+
+      .pair {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 4.5rem;
+        gap: var(--garden-space-3);
+      }
+
+      .form-acts {
+        padding-top: var(--garden-space-3);
+        border-top: 1px solid var(--garden-line);
+      }
+
+      .form-acts .save {
+        color: var(--garden-fg);
       }
 
       .action-error {
-        margin-top: var(--garden-space-3);
         padding: var(--garden-space-2) var(--garden-space-3);
         background: var(--garden-fg);
         color: var(--garden-bg);
@@ -214,11 +332,6 @@ export class GardenBlockPage extends GardenView {
         font-size: var(--garden-text-sm);
       }
 
-      /* Notes section - full width */
-      .notes-section {
-        margin-top: var(--garden-space-4);
-      }
-
       /* Responsive: stack on smaller screens */
       @media (max-width: 768px) {
         .main-content {
@@ -226,13 +339,8 @@ export class GardenBlockPage extends GardenView {
           align-items: stretch;
         }
 
-        .frame-column {
-          min-width: 100%;
-          max-width: 100%;
-        }
-
-        .info-column {
-          max-width: 100%;
+        .caption {
+          width: auto;
         }
       }
 
@@ -376,13 +484,13 @@ export class GardenBlockPage extends GardenView {
   @property({ type: Boolean })
   notesEditable = true;
 
-  /** Whether the channels modal is open */
+  /** Whether the caption is being edited */
   @state()
-  private _channelsModalOpen = false;
+  private _editing = false;
 
-  /** Whether the metadata modal is open */
+  /** The caption's values while it is being edited */
   @state()
-  private _metadataModalOpen = false;
+  private _draft: CaptionDraft = { ...emptyMetadataValues(), notes: '' };
 
   /** The channel picker: closed, adding to a channel, or moving to one */
   @state()
@@ -421,7 +529,7 @@ export class GardenBlockPage extends GardenView {
 
   /** Menu items for block actions */
   private _menuItems: ContextMenuItem[] = [
-    { id: 'edit-metadata', label: 'Edit metadata' },
+    { id: 'edit-metadata', label: 'Edit' },
   ];
 
   override connectedCallback() {
@@ -610,38 +718,62 @@ export class GardenBlockPage extends GardenView {
     this._contextMenuOpen = false;
   };
 
-  private _getBlockType(block: Block): string {
-    switch (block.content.type) {
-      case 'text':
-        return 'Text';
-      case 'link':
-        return 'Link';
-      case 'image':
-        return 'Image';
-      case 'video':
-        return 'Video';
-      case 'audio':
-        return 'Audio';
-      default:
-        return 'Unknown';
-    }
+  /** Open the caption as a form, with the cursor in the given field. */
+  private _startEdit(field = 'title') {
+    if (!this.block) return;
+    this._draft = { ...this._getMetadataValues(), notes: this.block.notes ?? '' };
+    this._editing = true;
+    this._actionError = null;
+    void this.updateComplete.then(() => {
+      const el = this.renderRoot.querySelector<HTMLElement>(`[name="${field}"]`);
+      el?.focus();
+      if (el instanceof HTMLInputElement) el.select();
+    });
   }
 
-  private _handleChannelsClick = () => {
-    this._channelsModalOpen = true;
+  private _handleEditMetadata = () => this._startEdit();
+
+  /** A line of the caption was clicked: edit, starting at that line. */
+  private _editFrom = (e: Event) => {
+    this._startEdit((e.currentTarget as HTMLElement).dataset.field);
   };
 
-  private _handleModalClose = () => {
-    this._channelsModalOpen = false;
+  private _cancelEdit = () => {
+    this._editing = false;
   };
 
-  private _handleChannelSelect = (e: CustomEvent<{ channel: ChannelDisplayItem }>) => {
-    this._channelsModalOpen = false;
-    this.emit('navigate-channel', { channelId: e.detail.channel.id });
+  private _handleDraftInput = (e: Event) => {
+    const el = e.currentTarget as HTMLInputElement | HTMLTextAreaElement;
+    this._draft = { ...this._draft, [el.name]: el.value };
   };
 
-  private _handleEditMetadata = () => {
-    this._metadataModalOpen = true;
+  private _handleEditKeydown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      this._cancelEdit();
+    } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      // Enter alone saves from a one-line field; the note needs the chord.
+      e.preventDefault();
+      this._saveEdit();
+    }
+  };
+
+  private _handleEditSubmit = (e: Event) => {
+    e.preventDefault();
+    this._saveEdit();
+  };
+
+  private _saveEdit() {
+    if (!this.block) return;
+    const { notes, ...values } = this._draft;
+    this._editing = false;
+    this.emit('metadata-update', { blockId: this.block.id, values, notes: notes.trim() });
+  }
+
+  private _goToChannel = (e: Event) => {
+    const channelId = (e.currentTarget as HTMLElement).dataset.channel;
+    if (channelId) this.emit('navigate-channel', { channelId });
   };
 
   private _openAddPicker = () => this._openPicker('add');
@@ -719,20 +851,6 @@ export class GardenBlockPage extends GardenView {
     }
   };
 
-  private _handleMetadataModalClose = () => {
-    this._metadataModalOpen = false;
-  };
-
-  private _handleMetadataSave = (e: CustomEvent<{ values: MetadataValues }>) => {
-    if (this.block) {
-      this._metadataModalOpen = false;
-      this.emit('metadata-update', {
-        blockId: this.block.id,
-        values: e.detail.values,
-      });
-    }
-  };
-
   private _getMetadataValues(): MetadataValues {
     if (!this.block) {
       return emptyMetadataValues();
@@ -748,6 +866,7 @@ export class GardenBlockPage extends GardenView {
       altText = content.alt_text;
     }
     return {
+      title: this.block.title ?? '',
       sourceUrl: this.block.source_url ?? '',
       sourceTitle: this.block.source_title ?? '',
       creator: this.block.creator ?? '',
@@ -758,18 +877,142 @@ export class GardenBlockPage extends GardenView {
     };
   }
 
-  private _handleNotesChange = (_e: CustomEvent<{ value: string; isDirty: boolean }>) => {
-    // Could emit for real-time sync if needed
-  };
+  /** The caption beside the block: what it is, where it is, what can be done. */
+  private _renderCaption(block: Block) {
+    const content = block.content;
+    const given = block.title?.trim();
+    const maker = [block.creator, block.original_date].filter(Boolean).join(', ');
 
-  private _handleNotesSave = (e: CustomEvent<{ value: string }>) => {
-    if (this.block) {
-      this.emit('notes-update', {
-        blockId: this.block.id,
-        notes: e.detail.value,
-      });
+    const page = block.source_page?.trim();
+    const pageText = page ? (/^\d/.test(page) ? `p. ${page}` : page) : '';
+    let sourceName = block.source_title ?? '';
+    if (!sourceName && block.source_url) {
+      try {
+        sourceName = new URL(block.source_url).hostname;
+      } catch {
+        sourceName = block.source_url;
+      }
     }
-  };
+    const hasSource = !!(sourceName || pageText || block.source_place);
+
+    const size =
+      (content.type === 'image' || content.type === 'video') && content.width && content.height
+        ? `${content.width} × ${content.height}`
+        : null;
+
+    return html`
+      <div class="caption">
+        <div class="caption-head">
+          <h1 class="title">
+            ${given
+              ? html`<button class="word" data-field="title" @click=${this._editFrom}>${given}</button>`
+              : html`<button class="word prompt" data-field="title" @click=${this._editFrom}>Untitled</button>`}
+          </h1>
+          ${maker
+            ? html`<button class="word" data-field="creator" @click=${this._editFrom}>${maker}</button>`
+            : html`<button class="word prompt" data-field="creator" @click=${this._editFrom}>Who made it, and when</button>`}
+        </div>
+
+        ${hasSource
+          ? html`
+              <div class="quiet">
+                ${sourceName || pageText
+                  ? html`<p>
+                      ${block.source_url
+                        ? html`<a class="out" href=${block.source_url} target="_blank" rel="noopener noreferrer">${sourceName}</a>`
+                        : sourceName}${sourceName && pageText ? ', ' : ''}${pageText}
+                    </p>`
+                  : nothing}
+                ${block.source_place ? html`<p>${block.source_place}</p>` : nothing}
+              </div>
+            `
+          : html`<button class="word prompt" data-field="sourceTitle" @click=${this._editFrom}>Where it is from</button>`}
+
+        ${block.notes
+          ? html`<button class="word note" data-field="notes" @click=${this._editFrom}>${block.notes}</button>`
+          : html`<button class="word prompt" data-field="notes" @click=${this._editFrom}>A note</button>`}
+
+        <p class="places">
+          ${this.channels.length === 0
+            ? html`<span class="quiet">unsorted</span>`
+            : html`<span class="quiet">in </span>${this.channels.map(
+                (ch, i) => html`${i > 0 ? html`<span class="quiet">, </span>` : nothing}${ch.id === this.sourceChannel?.id
+                  ? html`<span class="here">${ch.title}</span>`
+                  : html`<button class="word" data-channel=${ch.id} @click=${this._goToChannel}>${ch.title}</button>`}`
+              )}`}
+        </p>
+
+        <div class="acts">
+          <button class="word act" @click=${this._openAddPicker}>Connect</button>
+          ${this.sourceChannel
+            ? html`<button class="word act" @click=${this._openMovePicker}>Move</button>`
+            : nothing}
+          <button class="word act" @click=${this._handleEditMetadata}>Edit</button>
+          <button class="word act" @click=${this._openDeleteConfirm}>Delete</button>
+        </div>
+
+        <div class="facts">
+          ${size ? html`<span>${size}</span>` : nothing}
+          <span>${formatDay(block.created_at)}</span>
+        </div>
+
+        ${this._actionError
+          ? html`<div class="action-error">${this._actionError}</div>`
+          : nothing}
+      </div>
+    `;
+  }
+
+  /** The caption as a form: the same lines, in the same order. */
+  private _renderCaptionForm(block: Block) {
+    const d = this._draft;
+    const hasAlt = ['link', 'image', 'video'].includes(block.content.type);
+    const input = (name: keyof CaptionDraft, label: string, extra = '', placeholder = '') => html`
+      <div class="field">
+        <label for="edit-${name}">${label}</label>
+        <input
+          id="edit-${name}"
+          class=${extra}
+          name=${name}
+          type="text"
+          autocomplete="off"
+          placeholder=${placeholder}
+          .value=${d[name]}
+          @input=${this._handleDraftInput}
+        />
+      </div>
+    `;
+
+    return html`
+      <form
+        class="caption caption-form"
+        aria-label="Edit block"
+        @submit=${this._handleEditSubmit}
+        @keydown=${this._handleEditKeydown}
+      >
+        ${input('title', 'Title', 'title-input', blockDisplayName({ ...block, title: null }))}
+        <div class="pair">${input('creator', 'By')}${input('originalDate', 'Dated')}</div>
+        <div class="pair">${input('sourceTitle', 'Source')}${input('sourcePage', 'Page')}</div>
+        ${input('sourcePlace', 'Found at')}
+        ${input('sourceUrl', 'Link', '', 'https://')}
+        <div class="field">
+          <label for="edit-notes">Note</label>
+          <textarea
+            id="edit-notes"
+            name="notes"
+            rows="4"
+            .value=${d.notes}
+            @input=${this._handleDraftInput}
+          ></textarea>
+        </div>
+        ${hasAlt ? input('altText', 'Alt text') : nothing}
+        <div class="acts form-acts">
+          <button class="word act save" type="submit">Save</button>
+          <button class="word act" type="button" @click=${this._cancelEdit}>Cancel · esc</button>
+        </div>
+      </form>
+    `;
+  }
 
   private _renderBlockContent(block: Block) {
     const content = block.content;
@@ -897,14 +1140,6 @@ export class GardenBlockPage extends GardenView {
     `;
   }
 
-  private _getChannelItems(): ChannelDisplayItem[] {
-    return this.channels.map(ch => ({
-      id: ch.id,
-      title: ch.title,
-      description: ch.description ?? undefined,
-    }));
-  }
-
   override render() {
     if (!this.block) {
       return html`<div class="error">Block not found</div>`;
@@ -920,8 +1155,9 @@ export class GardenBlockPage extends GardenView {
             <span aria-hidden="true">/</span>
             <button class="breadcrumb-link" @click=${this._handleNavigateToChannel}>${this.sourceChannel.title}</button>
           ` : null}
+          <span aria-hidden="true">/</span>
+          <span class="breadcrumb-here">${blockDisplayName(block)}</span>
         </nav>
-        <h1 class="title">${blockDisplayName(block)}</h1>
       </div>
 
       <div class="main-content">
@@ -936,42 +1172,7 @@ export class GardenBlockPage extends GardenView {
           </garden-block-frame>
         </div>
 
-        <!-- Archive Info - aligned to top of frame -->
-        <div class="info-column">
-          <garden-archive-info
-            .archivedAt=${block.created_at}
-            .type=${this._getBlockType(block)}
-            .sourceUrl=${block.source_url ?? undefined}
-            .sourceTitle=${block.source_title ?? undefined}
-            .creator=${block.creator ?? undefined}
-            .originalDate=${block.original_date ?? undefined}
-            .sourcePage=${block.source_page ?? undefined}
-            .sourcePlace=${block.source_place ?? undefined}
-            .channelCount=${this.channels.length}
-            @garden:channels-click=${this._handleChannelsClick}
-          ></garden-archive-info>
-          <div class="block-actions">
-            <button class="action" @click=${this._handleEditMetadata}>
-              Edit metadata
-            </button>
-            <button class="action" @click=${this._openAddPicker}>
-              Add to channel
-            </button>
-            ${this.sourceChannel
-              ? html`
-                  <button class="action" @click=${this._openMovePicker}>
-                    Move to channel
-                  </button>
-                `
-              : nothing}
-            <button class="action" @click=${this._openDeleteConfirm}>
-              Delete block
-            </button>
-          </div>
-          ${this._actionError
-            ? html`<div class="action-error">${this._actionError}</div>`
-            : nothing}
-        </div>
+        ${this._editing ? this._renderCaptionForm(block) : this._renderCaption(block)}
       </div>
 
       <!-- Context Menu for block actions -->
@@ -983,26 +1184,6 @@ export class GardenBlockPage extends GardenView {
         @garden:menu-select=${this._handleMenuSelect}
         @garden:menu-close=${this._handleMenuClose}
       ></garden-context-menu>
-
-      <!-- Notes Section -->
-      <div class="notes-section">
-        <garden-notes-section
-          .value=${block.notes ?? ''}
-          .editable=${this.notesEditable}
-          show-divider
-          @garden:notes-change=${this._handleNotesChange}
-          @garden:notes-save=${this._handleNotesSave}
-        ></garden-notes-section>
-      </div>
-
-      <!-- Channels Modal -->
-      <garden-channels-modal
-        ?open=${this._channelsModalOpen}
-        .channels=${this._getChannelItems()}
-        modalTitle="In ${this.channels.length} channel${this.channels.length !== 1 ? 's' : ''}"
-        @garden:modal-close=${this._handleModalClose}
-        @garden:channel-select=${this._handleChannelSelect}
-      ></garden-channels-modal>
 
       <garden-channel-picker
         ?open=${this._picking !== null}
@@ -1022,15 +1203,6 @@ export class GardenBlockPage extends GardenView {
         @garden:cancel=${this._closeDeleteConfirm}
         @garden:modal-close=${this._closeDeleteConfirm}
       ></garden-confirm-modal>
-
-      <!-- Metadata Modal -->
-      <garden-metadata-modal
-        ?open=${this._metadataModalOpen}
-        .values=${this._getMetadataValues()}
-        ?show-alt-text=${['link', 'image', 'video'].includes(block.content.type)}
-        @garden:modal-close=${this._handleMetadataModalClose}
-        @garden:metadata-save=${this._handleMetadataSave}
-      ></garden-metadata-modal>
 
       <!-- Fullscreen Overlay -->
       ${this._renderFullscreenOverlay(block)}
