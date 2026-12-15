@@ -595,6 +595,17 @@ export class GardenChannelPage extends GardenView {
   @property({ type: Boolean })
   unsorted = false;
 
+  /**
+   * With `unsorted`, show some other gathering of blocks that is not a
+   * channel, such as a month of the timeline: its name, and a line saying
+   * what it is.
+   */
+  @property()
+  heading = '';
+
+  @property()
+  note = '';
+
   @state()
   private error: string | null = null;
 
@@ -1359,7 +1370,7 @@ export class GardenChannelPage extends GardenView {
     if (!this.channel && !this.unsorted) {
       return html`<div class="error">Channel not found</div>`;
     }
-    const title = this.channel?.title ?? 'Unsorted';
+    const title = this.channel?.title ?? (this.heading || 'Unsorted');
     const count = this._selectedIds.length;
     const plural = count === 1 ? '' : 's';
 
@@ -1467,7 +1478,9 @@ export class GardenChannelPage extends GardenView {
           : null}
         ${this.unsorted
           ? html`<p class="description">
-              Blocks that are in no channel. Add them to one, or delete them.
+              ${this.heading
+                ? this.note
+                : 'Blocks that are in no channel. Add them to one, or delete them.'}
             </p>`
           : null}
       </div>
@@ -1476,7 +1489,7 @@ export class GardenChannelPage extends GardenView {
         ? html`
             <div class="empty-slot">
               ${this.unsorted
-                ? html`<span>Nothing unsorted</span>`
+                ? html`<span>${this.heading ? 'Nothing here' : 'Nothing unsorted'}</span>`
                 : html`
                     <span>No blocks in this channel yet</span>
                     <span>Press Ctrl+N or click + to add one</span>

@@ -6,7 +6,7 @@
 use async_trait::async_trait;
 
 use crate::error::RepoResult;
-use crate::models::{Block, BlockId, Channel, ChannelId, Connection, Page};
+use crate::models::{Block, BlockId, BlockStamp, Channel, ChannelId, Connection, Page};
 
 /// Repository for channel operations.
 #[async_trait]
@@ -76,6 +76,11 @@ pub trait ConnectionRepository: Send + Sync {
 
     /// Get every block that is in no channel, newest first.
     async fn get_unconnected_blocks(&self) -> RepoResult<Vec<Block>>;
+
+    /// The dates of every block, or of every block in one channel. With a
+    /// channel, each stamp also carries when the block was put into it.
+    async fn get_block_stamps(&self, channel_id: Option<&ChannelId>)
+        -> RepoResult<Vec<BlockStamp>>;
 
     /// Get a specific connection.
     async fn get_connection(

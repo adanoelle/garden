@@ -253,6 +253,47 @@ async fn unconnected_blocks_lists_blocks_in_no_channel() {
 }
 
 #[tokio::test]
+async fn block_stamps_carry_dates_for_all_blocks_or_one_channel() {
+    let db = setup_db().await;
+    let blocks = db.block_repository();
+    let channels = db.channel_repository();
+    let connections = db.connection_repository();
+
+    let mut dated = Block::text("A plate");
+    dated.original_date = Some("c. 1890".to_string());
+    blocks.create(&dated).await.expect("Failed to create");
+    let loose = Block::text("A note");
+    blocks.create(&loose).await.expect("Failed to create");
+
+    let channel = Channel::new("Ornament");
+    channels.create(&channel).await.expect("Failed to create");
+    connections
+        .connect(&dated.id, &channel.id, 0)
+        .await
+        .expect("Failed to connect");
+
+    // Every block, with no connection date.
+    let all = connections
+        .get_block_stamps(None)
+        .await
+        .expect("Failed to read stamps");
+    assert_eq!(all.len(), 2);
+    assert!(all.iter().all(|s| s.connected_at.is_none()));
+    let stamp = all.iter().find(|s| s.id == dated.id).expect("stamp");
+    assert_eq!(stamp.original_date, Some("c. 1890".to_string()));
+    assert_eq!(stamp.created_at.timestamp(), dated.created_at.timestamp());
+
+    // One channel: only its blocks, each with when it was put there.
+    let in_channel = connections
+        .get_block_stamps(Some(&channel.id))
+        .await
+        .expect("Failed to read stamps");
+    assert_eq!(in_channel.len(), 1);
+    assert_eq!(in_channel[0].id, dated.id);
+    assert!(in_channel[0].connected_at.is_some());
+}
+
+#[tokio::test]
 async fn block_title_round_trip() {
     let db = setup_db().await;
     let blocks = db.block_repository();

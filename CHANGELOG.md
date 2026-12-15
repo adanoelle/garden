@@ -67,6 +67,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   its title, who made it and when, where it is from, the note, and the
   channels it is in, by name. Clicking a line turns the caption into a form
   in place. The note is part of the caption, not a section under the block.
+- A "time" view of the whole archive: a row for each year with a cell for
+  each month, each saying how many blocks it holds. It runs on any of a
+  block's three dates: when it was added to Garden, when it was put into a
+  chosen channel, or when the thing was made (by year, read from the
+  block's date). Opening a period shows its blocks as a channel would.
+  Periods are worked out when asked for; nothing new is stored.
 
 ### Fixed
 
