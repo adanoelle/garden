@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Backups. `garden backup <folder>` writes a complete copy of the database
+  and any media the folder does not have yet; it can run while the app is
+  open, or from a timer. The app also keeps a copy of the database for each
+  day it is opened, the last fourteen, in `snapshots` beside the archive,
+  taken before any change of schema. A backup opens in the Garden that made
+  it and in every later one: each has a manifest saying what wrote it, and
+  a test opens an archive from every schema there has been.
+- An archive that a newer Garden has upgraded is refused with a message
+  that says so.
 - Inbox folder: files dropped into `~/garden` are imported into an
   "Inbox" channel. A PDF becomes one image block per page. Originals move
   to `~/garden/imported`.

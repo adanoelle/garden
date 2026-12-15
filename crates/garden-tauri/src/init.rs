@@ -8,9 +8,9 @@
 
 use std::path::PathBuf;
 
-use garden_db::sqlite::SqliteDatabase;
+use garden_db::sqlite::{daily_snapshot, SqliteDatabase, DEFAULT_KEEP};
 use tauri::{AppHandle, Manager};
-use tracing::{error, info, instrument};
+use tracing::{error, info, instrument, warn};
 
 use crate::error::{CommandResult, TauriError};
 use crate::state::AppState;
@@ -20,6 +20,9 @@ const DATABASE_FILENAME: &str = "garden.db";
 
 /// Media directory name.
 const MEDIA_DIRNAME: &str = "media";
+
+/// Folder beside the database for its daily copies.
+const SNAPSHOT_DIRNAME: &str = "snapshots";
 
 /// Media subdirectories for different content types.
 const MEDIA_SUBDIRS: &[&str] = &["images", "videos", "audio"];
@@ -82,11 +85,27 @@ pub async fn initialize_database(app: &AppHandle) -> CommandResult<AppState> {
         initialize_media_directories(parent)?;
     }
 
+    // An archive that is already there is copied before anything can
+    // change it; a new one has nothing to copy.
+    let existed = db_path.exists();
+
     // Connect to database
     let database = SqliteDatabase::new(&db_path).await.map_err(|e| {
         error!(error = %e, "Failed to connect to database");
         TauriError::initialization(format!("Failed to connect to database: {}", e))
     })?;
+
+    // One copy of the database for each day the app is opened, taken before
+    // the migrations run, so that a change of schema can be undone. Failing
+    // to copy is reported and does not stop the app.
+    if let (true, Some(dir)) = (existed, db_path.parent()) {
+        let today = chrono::Local::now().date_naive();
+        match daily_snapshot(&database, &dir.join(SNAPSHOT_DIRNAME), today, DEFAULT_KEEP).await {
+            Ok(Some(file)) => info!(file = %file.display(), "Database snapshot taken"),
+            Ok(None) => {}
+            Err(e) => warn!(error = %e, "Could not take a database snapshot"),
+        }
+    }
 
     // Run migrations
     database.migrate().await.map_err(|e| {

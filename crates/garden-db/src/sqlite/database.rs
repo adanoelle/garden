@@ -66,7 +66,17 @@ impl SqliteDatabase {
     pub async fn migrate(&self) -> DbResult<()> {
         info!("Running database migrations...");
         // Use compile-time embedded migrations for deterministic path resolution
-        sqlx::migrate!().run(&self.pool).await?;
+        let migrator = sqlx::migrate!();
+        match migrator.run(&self.pool).await {
+            // A change of schema is recorded in the archive that this build
+            // does not have: a newer Garden has been here. Say so, and
+            // leave the archive as it is.
+            Err(sqlx::migrate::MigrateError::VersionMissing(archive)) => {
+                let known = migrator.iter().map(|m| m.version).max().unwrap_or(0);
+                return Err(crate::error::DbError::NewerArchive { archive, known });
+            }
+            other => other?,
+        }
         info!("Migrations complete");
 
         // Verify schema after migrations
@@ -82,13 +92,12 @@ impl SqliteDatabase {
         const REQUIRED_TABLES: &[&str] = &["channels", "blocks", "connections"];
 
         for table in REQUIRED_TABLES {
-            let exists: (i32,) = sqlx::query_as(
-                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?",
-            )
-            .bind(*table)
-            .fetch_one(&self.pool)
-            .await
-            .map_err(crate::error::DbError::from)?;
+            let exists: (i32,) =
+                sqlx::query_as("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?")
+                    .bind(*table)
+                    .fetch_one(&self.pool)
+                    .await
+                    .map_err(crate::error::DbError::from)?;
 
             if exists.0 == 0 {
                 return Err(crate::error::DbError::SchemaInvalid(format!(

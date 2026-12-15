@@ -100,10 +100,12 @@ const update: BlockUpdate = {
 ### Adding a new model field
 
 1. Update struct in `garden-core/src/models/`
-2. Add migration in `garden-db/src/sqlite/migrations/`
-3. Update SQLite repository implementations
-4. Run `just gen-types`
-5. Update TypeScript consumers
+2. Add migration in `garden-db/migrations/` (never edit one that is released)
+3. Write the new schema's archive, so old backups stay tested:
+   `cargo test -p garden-db --test old_archives -- --ignored`
+4. Update SQLite repository implementations
+5. Run `just gen-types`
+6. Update TypeScript consumers
 
 ### Adding a new component
 
