@@ -31,6 +31,10 @@ export type NewBlock = {
    */
   source_place: string | null;
   /**
+   * The block's own name.
+   */
+  title: string | null;
+  /**
    * User's personal notes about this block.
    */
   notes: string | null;

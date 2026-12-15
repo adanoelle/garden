@@ -661,9 +661,9 @@ export class GardenAppShell extends GardenView {
   };
 
   private handleMetadataUpdate = async (
-    e: CustomEvent<{ blockId: string; values: MetadataValues }>
+    e: CustomEvent<{ blockId: string; values: MetadataValues; notes?: string }>
   ) => {
-    const { blockId, values } = e.detail;
+    const { blockId, values, notes } = e.detail;
     if (!this.currentBlock) return;
 
     try {
@@ -679,13 +679,15 @@ export class GardenAppShell extends GardenView {
       // means the value was removed.
       const field = (value: string) =>
         value ? { action: 'set', value } : { action: 'clear' };
+      update.title = field(values.title.trim());
       update.source_url = field(values.sourceUrl);
       update.source_title = field(values.sourceTitle);
       update.creator = field(values.creator);
       update.original_date = field(values.originalDate);
       update.source_page = field(values.sourcePage);
       update.source_place = field(values.sourcePlace);
-      // Note: notes is handled separately via handleNotesUpdate
+      // The block page's caption sends the note with the rest.
+      if (notes !== undefined) update.notes = field(notes);
 
       const updatedBlock = await garden.blocks.update(blockId, update as BlockUpdate);
       this.currentBlock = updatedBlock;

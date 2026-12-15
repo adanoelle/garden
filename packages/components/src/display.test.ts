@@ -29,6 +29,13 @@ describe('blockDisplayName', () => {
     expect(blockDisplayName(link('not a url'))).to.equal('Link');
   });
 
+  it('puts a title the block was given before any it borrows', () => {
+    const named = { ...block({ type: 'image', alt_text: 'A hand' }, 'Sargent'), title: 'Study' };
+    expect(blockDisplayName(named as Block)).to.equal('Study');
+    const blank = { ...block({ type: 'image', alt_text: 'A hand' }), title: '   ' };
+    expect(blockDisplayName(blank as Block)).to.equal('A hand');
+  });
+
   it('prefers what a block was called to what it is', () => {
     expect(blockDisplayName(block({ type: 'image', alt_text: null }, 'Sargent'))).to.equal('Sargent');
     expect(blockDisplayName(block({ type: 'image', alt_text: 'A hand' }, 'Sargent'))).to.equal('A hand');

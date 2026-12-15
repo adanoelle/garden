@@ -324,6 +324,9 @@ pub struct Block {
     pub source_page: Option<String>,
     /// Where the source was found: a library, shelf mark, shop or street.
     pub source_place: Option<String>,
+    /// The block's own name. When empty, the block goes by its alt text,
+    /// its source's title, or its kind.
+    pub title: Option<String>,
     /// User's personal notes about this block.
     pub notes: Option<String>,
 }
@@ -343,6 +346,7 @@ impl Block {
             original_date: None,
             source_page: None,
             source_place: None,
+            title: None,
             notes: None,
         }
     }
@@ -406,6 +410,9 @@ pub struct NewBlock {
     /// Where the source was found: a library, shelf mark, shop or street.
     #[serde(default)]
     pub source_place: Option<String>,
+    /// The block's own name.
+    #[serde(default)]
+    pub title: Option<String>,
     /// User's personal notes about this block.
     #[serde(default)]
     pub notes: Option<String>,
@@ -422,6 +429,7 @@ impl NewBlock {
             original_date: None,
             source_page: None,
             source_place: None,
+            title: None,
             notes: None,
         }
     }
@@ -495,6 +503,10 @@ pub struct BlockUpdate {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub source_place: Option<super::FieldUpdate<String>>,
+    /// Title update. Omit = keep current.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub title: Option<super::FieldUpdate<String>>,
     /// Notes update. Omit = keep current.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

@@ -60,6 +60,7 @@ Stores block content and metadata.
 | `original_date` | TEXT | nullable    | Publication date                               |
 | `source_page`   | TEXT | nullable    | Page, plate or folio in the source             |
 | `source_place`  | TEXT | nullable    | Where the source was found                     |
+| `title`         | TEXT | nullable    | The block's own name; empty means it borrows one |
 | `notes`         | TEXT | nullable    | User notes                                     |
 | `created_at`    | TEXT | NOT NULL    | ISO 8601 datetime                              |
 | `updated_at`    | TEXT | NOT NULL    | ISO 8601 datetime                              |

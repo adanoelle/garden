@@ -47,6 +47,11 @@ export type Block = {
    */
   source_place: string | null;
   /**
+   * The block's own name. When empty, the block goes by its alt text,
+   * its source's title, or its kind.
+   */
+  title: string | null;
+  /**
    * User's personal notes about this block.
    */
   notes: string | null;

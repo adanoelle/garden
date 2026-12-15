@@ -6,6 +6,8 @@ import { GardenElement } from '../GardenElement.js';
  * Metadata values for editing.
  */
 export interface MetadataValues {
+  /** The block's own name. Not used when editing several blocks at once. */
+  title: string;
   sourceUrl: string;
   sourceTitle: string;
   creator: string;
@@ -20,6 +22,7 @@ export interface MetadataValues {
 /** A set of metadata values with every field empty. */
 export function emptyMetadataValues(): MetadataValues {
   return {
+    title: '',
     sourceUrl: '',
     sourceTitle: '',
     creator: '',
@@ -219,8 +222,12 @@ export class GardenMetadataModal extends GardenElement {
   showAltText = false;
 
   /** Title shown in the modal header */
+  /** The name the block goes by without a title, shown in the empty field. */
   @property()
-  modalTitle = 'Edit Archive Metadata';
+  titlePlaceholder = '';
+
+  @property()
+  modalTitle = 'Edit block';
 
   /** Local form state */
   @state()
@@ -343,6 +350,23 @@ export class GardenMetadataModal extends GardenElement {
         </header>
 
         <div class="form-content">
+          ${this.batch ? nothing : html`
+            <div class="field">
+              <label class="field-label" for="block-title">Title</label>
+              <input
+                id="block-title"
+                class="field-input"
+                type="text"
+                .value=${this._formValues.title}
+                @input=${(e: Event) => this._handleInput('title', e)}
+                placeholder=${this.titlePlaceholder}
+              />
+              <span class="field-hint">
+                The block's own name. Left empty, it goes by the name shown.
+              </span>
+            </div>
+          `}
+
           <div class="field">
             <label class="field-label" for="source-url">Source URL</label>
             <input

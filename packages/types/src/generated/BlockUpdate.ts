@@ -40,6 +40,10 @@ export type BlockUpdate = {
    */
   source_place?: FieldUpdate<string>;
   /**
+   * Title update. Omit = keep current.
+   */
+  title?: FieldUpdate<string>;
+  /**
    * Notes update. Omit = keep current.
    */
   notes?: FieldUpdate<string>;

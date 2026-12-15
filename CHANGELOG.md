@@ -61,6 +61,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The ground is chosen from two small discs in the header, in the grounds'
   own colours, in place of words.
 - Tooltips are drawn by the app, in its own type and lines.
+- A block can be given a title of its own. Without one it goes by its alt
+  text, its source's title or its kind, as before.
+- A block's page sets a caption beside the block, as a museum label would:
+  its title, who made it and when, where it is from, the note, and the
+  channels it is in, by name. Clicking a line turns the caption into a form
+  in place. The note is part of the caption, not a section under the block.
 
 ### Fixed
 

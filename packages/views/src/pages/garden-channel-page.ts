@@ -761,6 +761,7 @@ export class GardenChannelPage extends GardenView {
         original_date: formValues.originalDate || null,
         source_page: null,
         source_place: null,
+        title: null,
         notes: formValues.notes || null,
       };
       const block = await garden.blocks.create(newBlock);

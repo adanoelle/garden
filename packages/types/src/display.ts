@@ -28,10 +28,15 @@ function excerpt(text: string): string {
 }
 
 /**
- * The name a block goes by: what it was called, or failing that what it is.
+ * The name a block goes by: its own title, else what its content or source
+ * is called, else what it is.
  * Never empty.
  */
 export function blockDisplayName(block: Block): string {
+  // A name the block was given comes before any it borrows.
+  const given = block.title?.trim();
+  if (given) return given;
+
   const content = block.content;
   switch (content.type) {
     case "text":
