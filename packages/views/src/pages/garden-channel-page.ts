@@ -491,6 +491,22 @@ export class GardenChannelPage extends GardenView {
         overflow-wrap: anywhere;
       }
 
+      .facts dd.data {
+        font-family: var(--garden-font-mono);
+      }
+
+      /* The other channels a block is in: names to follow, side by side */
+      .also-in {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--garden-space-1) var(--garden-space-4);
+      }
+
+      .also-in .text-button {
+        color: var(--garden-fg);
+        text-align: left;
+      }
+
       .drawer-actions {
         display: flex;
         flex-wrap: wrap;
@@ -586,6 +602,10 @@ export class GardenChannelPage extends GardenView {
   /** The block opened in place in the index, if any */
   @state()
   private _openId: string | null = null;
+
+  /** The other channels the open block is in, and the block they were read for */
+  @state()
+  private _alsoIn: { blockId: string; channels: Channel[] } | null = null;
 
   /** Select mode: clicking a card picks it instead of opening it */
   @state()
@@ -864,6 +884,28 @@ export class GardenChannelPage extends GardenView {
     }
   }
 
+  private async _loadAlsoIn() {
+    const blockId = this._openId;
+    if (!blockId) {
+      this._alsoIn = null;
+      return;
+    }
+    if (this._alsoIn?.blockId !== blockId) this._alsoIn = null;
+    try {
+      const all = await garden.connections.getChannelsForBlock(blockId);
+      // The answer may arrive after another block has been opened.
+      if (this._openId !== blockId) return;
+      this._alsoIn = { blockId, channels: all.filter((c) => c.id !== this.channel?.id) };
+    } catch {
+      // The line is a convenience: without it the drawer is still whole.
+      if (this._openId === blockId) this._alsoIn = null;
+    }
+  }
+
+  private _goToChannel(channelId: string) {
+    this.emit('navigate-channel', { channelId });
+  }
+
   private _closeDrawer = () => {
     this._openId = null;
   };
@@ -912,6 +954,11 @@ export class GardenChannelPage extends GardenView {
     }
     if (changedProperties.has('blocks') && this._openId) {
       if (!this.blocks.some((b) => b.id === this._openId)) this._openId = null;
+    }
+    // The open block's other channels are read when it opens, and again when
+    // the blocks change, since adding or moving it changes the answer.
+    if (changedProperties.has('_openId') || changedProperties.has('blocks')) {
+      void this._loadAlsoIn();
     }
     if (changedProperties.has('unsorted') && changedProperties.get('unsorted') !== undefined) {
       this._stopSelecting();
@@ -1062,8 +1109,12 @@ export class GardenChannelPage extends GardenView {
     return parts.length > 0 ? parts.join(' · ') : this.formatDate(block.created_at);
   }
 
+  /** A date as year-month-day, in local time: the one form used on this page. */
   private formatDate(dateStr: string): string {
-    return new Date(dateStr).toLocaleDateString();
+    const d = new Date(dateStr);
+    if (Number.isNaN(d.getTime())) return dateStr.slice(0, 10);
+    const two = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
   }
 
   private getMediaUrl(filePath: string): string | null {
@@ -1195,7 +1246,7 @@ export class GardenChannelPage extends GardenView {
                   >
                     <span class="dim">${num === null ? '' : String(num).padStart(2, '0')}</span>
                     <span class="dim">${this._kind(block)}</span>
-                    <span class="dim">${block.created_at.slice(0, 10)}</span>
+                    <span class="dim">${this.formatDate(block.created_at)}</span>
                     <span>${this._getBlockDisplayName(block)}</span>
                     ${this._cell(block.source_title)} ${this._cell(block.source_page)}
                     ${this._cell(block.source_place)}
@@ -1218,15 +1269,17 @@ export class GardenChannelPage extends GardenView {
 
   private _renderDrawer(block: Block) {
     const content = block.content;
-    const facts: [string, string | null][] = [
+    // The third entry marks data (dates, page numbers), which is set in mono.
+    const facts: [string, string | null, boolean?][] = [
       ['source', block.source_title],
       ['by', block.creator],
-      ['dated', block.original_date],
-      ['page', block.source_page],
+      ['dated', block.original_date, true],
+      ['page', block.source_page, true],
       ['found at', block.source_place],
       ['link', block.source_url ?? (content.type === 'link' ? content.url : null)],
-      ['added', this.formatDate(block.created_at)],
+      ['added', this.formatDate(block.created_at), true],
     ];
+    const alsoIn = this._alsoIn?.blockId === block.id ? this._alsoIn.channels : [];
     return html`
       <section class="drawer" aria-label=${this._getBlockDisplayName(block)}>
         ${content.type === 'text'
@@ -1239,7 +1292,24 @@ export class GardenChannelPage extends GardenView {
           <dl class="facts">
             ${facts
               .filter(([, value]) => value)
-              .map(([label, value]) => html`<dt>${label}</dt><dd>${value}</dd>`)}
+              .map(
+                ([label, value, data]) =>
+                  html`<dt>${label}</dt><dd class=${data ? 'data' : ''}>${value}</dd>`
+              )}
+            ${alsoIn.length > 0
+              ? html`
+                  <dt>also in</dt>
+                  <dd class="also-in">
+                    ${alsoIn.map(
+                      (c) => html`
+                        <button class="text-button" @click=${() => this._goToChannel(c.id)}>
+                          ${c.title}
+                        </button>
+                      `
+                    )}
+                  </dd>
+                `
+              : nothing}
           </dl>
           <div class="drawer-actions">
             <garden-button size="sm" @click=${this._openAddPicker}>Add to channel</garden-button>
