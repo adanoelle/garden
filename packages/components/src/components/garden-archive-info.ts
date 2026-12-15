@@ -1,6 +1,7 @@
 import { html, css, CSSResultGroup, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { GardenElement } from '../GardenElement.js';
+import { formatDay } from '@garden/types';
 
 /**
  * Archive information component for displaying block metadata.
@@ -46,10 +47,12 @@ export class GardenArchiveInfo extends GardenElement {
         line-height: var(--garden-leading-normal);
       }
 
+      /* The label column. A page that lines something up with the values
+         sets --garden-info-label-width and reads the same property. */
       .label {
         color: var(--garden-fg-muted);
         text-transform: lowercase;
-        min-width: 80px;
+        width: var(--garden-info-label-width, 5rem);
         text-align: right;
         flex-shrink: 0;
       }
@@ -140,14 +143,6 @@ export class GardenArchiveInfo extends GardenElement {
   @property({ type: Number })
   channelCount?: number;
 
-  /** A date as year-month-day, in local time, as the channel page writes it. */
-  private _formatDate(dateStr: string): string {
-    const d = new Date(dateStr);
-    if (Number.isNaN(d.getTime())) return dateStr;
-    const two = (n: number) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
-  }
-
   private _handleSourceClick(e: MouseEvent) {
     if (this.sourceUrl) {
       this.emit('source-click', { url: this.sourceUrl, originalEvent: e });
@@ -165,7 +160,7 @@ export class GardenArchiveInfo extends GardenElement {
         ${this.archivedAt ? html`
           <div class="info-row">
             <span class="label">Archived</span>
-            <span class="value data">${this._formatDate(this.archivedAt)}</span>
+            <span class="value data">${formatDay(this.archivedAt)}</span>
           </div>
         ` : nothing}
 

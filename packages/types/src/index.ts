@@ -25,6 +25,9 @@ export {
   getMediaType,
 } from "./media.js";
 
+// Re-export display helpers: a block's name, a date
+export { blockDisplayName, formatDay } from "./display.js";
+
 // Re-export window utilities
 export {
   gardenWindow,
