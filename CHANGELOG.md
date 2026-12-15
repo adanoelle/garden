@@ -73,6 +73,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   chosen channel, or when the thing was made (by year, read from the
   block's date). Opening a period shows its blocks as a channel would.
   Periods are worked out when asked for; nothing new is stored.
+- "Remove" on a block's page takes the block out of one channel and leaves
+  it in Garden: the channel it was opened from, or its only one. Opened
+  from elsewhere, a block in several channels asks which. "Delete" is
+  still the one that removes it for good.
 
 ### Fixed
 
