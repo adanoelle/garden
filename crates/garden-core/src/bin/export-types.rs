@@ -46,6 +46,8 @@ fn main() {
     // Connection types
     export::<garden_core::models::Connection>("Connection");
     export::<garden_core::models::NewConnection>("NewConnection");
+    export::<garden_core::models::TimeClock>("TimeClock");
+    export::<garden_core::models::TimeBucket>("TimeBucket");
 
     // Utility types
     export::<garden_core::models::FieldUpdate<String>>("FieldUpdate");

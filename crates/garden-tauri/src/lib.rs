@@ -85,6 +85,10 @@
 //! - `connection_get_channels_for_block` - Get channels for a block
 //! - `connection_reorder` - Reorder a block
 //!
+//! ## Timeline (2)
+//! - `timeline_periods` - Count blocks by month or year on a clock
+//! - `timeline_blocks` - List the blocks of one period
+//!
 //! ## Media (5)
 //! - `media_import_from_url` - Import media from a URL
 //! - `media_import_from_file` - Import media from a local file

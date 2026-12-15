@@ -417,6 +417,41 @@ impl ConnectionRepository for InMemoryConnectionRepository {
         Ok(result)
     }
 
+    async fn get_block_stamps(
+        &self,
+        channel_id: Option<&ChannelId>,
+    ) -> RepoResult<Vec<crate::models::BlockStamp>> {
+        let connections = self
+            .connections
+            .read()
+            .map_err(|_| RepoError::Database("lock poisoned".into()))?;
+        let blocks = self
+            .blocks
+            .read()
+            .map_err(|_| RepoError::Database("lock poisoned".into()))?;
+
+        Ok(blocks
+            .values()
+            .filter_map(|b| {
+                let connected_at = match channel_id {
+                    Some(channel) => Some(
+                        connections
+                            .iter()
+                            .find(|c| c.block_id == b.id && &c.channel_id == channel)?
+                            .connected_at,
+                    ),
+                    None => None,
+                };
+                Some(crate::models::BlockStamp {
+                    id: b.id.clone(),
+                    created_at: b.created_at,
+                    connected_at,
+                    original_date: b.original_date.clone(),
+                })
+            })
+            .collect())
+    }
+
     async fn get_channels_for_block(&self, block_id: &BlockId) -> RepoResult<Vec<Channel>> {
         let connections = self
             .connections

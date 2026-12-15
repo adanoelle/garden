@@ -18,6 +18,10 @@ export type { BlockUpdate } from "./BlockUpdate";
 export type { Connection } from "./Connection";
 export type { NewConnection } from "./NewConnection";
 
+// Timeline types
+export type { TimeClock } from "./TimeClock";
+export type { TimeBucket } from "./TimeBucket";
+
 // Utility types
 export type { FieldUpdate } from "./FieldUpdate";
 export type { Page } from "./Page";

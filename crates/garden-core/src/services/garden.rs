@@ -14,8 +14,8 @@ use tracing::{info, instrument};
 
 use crate::error::{DomainError, DomainResult};
 use crate::models::{
-    Block, BlockContent, BlockId, BlockUpdate, Channel, ChannelId, ChannelUpdate, Connection,
-    NewBlock, NewChannel, Page,
+    blocks_in_period, count_periods, Block, BlockContent, BlockId, BlockUpdate, Channel, ChannelId,
+    ChannelUpdate, Connection, NewBlock, NewChannel, Page, TimeBucket, TimeClock,
 };
 use crate::ports::{BlockRepository, ChannelRepository, ConnectionRepository};
 
@@ -462,6 +462,68 @@ where
         Ok(self.connections.get_unconnected_blocks().await?)
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // Timeline
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /// The dates the timeline works from, after checking that the question
+    /// makes sense.
+    async fn stamps_for(
+        &self,
+        clock: TimeClock,
+        channel_id: Option<&ChannelId>,
+    ) -> DomainResult<Vec<crate::models::BlockStamp>> {
+        match channel_id {
+            Some(id) => {
+                let _ = self.get_channel(id).await?;
+            }
+            None if clock == TimeClock::Connected => {
+                return Err(DomainError::InvalidInput(
+                    "the timeline of when blocks were connected needs a channel".to_string(),
+                ));
+            }
+            None => {}
+        }
+        Ok(self.connections.get_block_stamps(channel_id).await?)
+    }
+
+    /// Count blocks by period on a clock, earliest first: months for when
+    /// they were added or connected, years for when they were made.
+    ///
+    /// With a channel, only its blocks are counted. Months are months where
+    /// this machine is, not in UTC.
+    pub async fn timeline(
+        &self,
+        clock: TimeClock,
+        channel_id: Option<&ChannelId>,
+    ) -> DomainResult<Vec<TimeBucket>> {
+        let stamps = self.stamps_for(clock, channel_id).await?;
+        Ok(count_periods(&stamps, clock, &chrono::Local))
+    }
+
+    /// The blocks of one period on a clock, in date order, a page at a time.
+    pub async fn timeline_blocks(
+        &self,
+        clock: TimeClock,
+        channel_id: Option<&ChannelId>,
+        year: i32,
+        month: Option<u32>,
+        limit: usize,
+        offset: usize,
+    ) -> DomainResult<Page<Block>> {
+        let stamps = self.stamps_for(clock, channel_id).await?;
+        let ids = blocks_in_period(&stamps, clock, year, month, &chrono::Local);
+
+        let mut items = Vec::new();
+        for id in ids.iter().skip(offset).take(limit) {
+            // A block deleted since the dates were read is passed over.
+            if let Some(block) = self.blocks.get(id).await? {
+                items.push(block);
+            }
+        }
+        Ok(Page::new(items, ids.len(), offset, limit))
+    }
+
     /// Disconnect a block from a channel.
     pub async fn disconnect_block(
         &self,
@@ -862,6 +924,80 @@ mod tests {
 
         assert_eq!(updated2.source_url, None);
         assert_eq!(updated2.creator, Some("John Doe".to_string()));
+    }
+
+    #[tokio::test]
+    async fn timeline_counts_and_lists_blocks_on_each_clock() {
+        use chrono::Datelike;
+        let service = test_service();
+        let channel = service
+            .create_channel(NewChannel {
+                title: "Hands".to_string(),
+                description: None,
+            })
+            .await
+            .unwrap();
+
+        let mut dated = NewBlock::text("A plate");
+        dated.original_date = Some("c. 1890".to_string());
+        let dated = service.create_block(dated).await.unwrap();
+        let plain = service
+            .create_block(NewBlock::text("A note"))
+            .await
+            .unwrap();
+        service
+            .connect_block(&dated.id, &channel.id, None)
+            .await
+            .unwrap();
+
+        let now = chrono::Local::now();
+        let this_month = (now.year(), Some(now.month()));
+
+        // Added: both blocks, this month.
+        let added = service.timeline(TimeClock::Added, None).await.unwrap();
+        assert_eq!(added.len(), 1);
+        assert_eq!((added[0].year, added[0].month), this_month);
+        assert_eq!(added[0].count, 2);
+
+        // Made: only the block with a year.
+        let made = service.timeline(TimeClock::Made, None).await.unwrap();
+        assert_eq!(
+            made,
+            vec![TimeBucket {
+                year: 1890,
+                month: None,
+                count: 1
+            }]
+        );
+        let page = service
+            .timeline_blocks(TimeClock::Made, None, 1890, None, 10, 0)
+            .await
+            .unwrap();
+        assert_eq!(page.total, 1);
+        assert_eq!(page.items[0].id, dated.id);
+
+        // Connected: only what is in the channel, and a channel is required.
+        let connected = service
+            .timeline(TimeClock::Connected, Some(&channel.id))
+            .await
+            .unwrap();
+        assert_eq!(connected.len(), 1);
+        assert_eq!(connected[0].count, 1);
+        assert!(service.timeline(TimeClock::Connected, None).await.is_err());
+
+        // Pages: one at a time, with the whole count.
+        let first = service
+            .timeline_blocks(TimeClock::Added, None, this_month.0, this_month.1, 1, 0)
+            .await
+            .unwrap();
+        assert_eq!((first.items.len(), first.total), (1, 2));
+        let second = service
+            .timeline_blocks(TimeClock::Added, None, this_month.0, this_month.1, 1, 1)
+            .await
+            .unwrap();
+        assert_eq!(second.items.len(), 1);
+        assert_ne!(first.items[0].id, second.items[0].id);
+        assert!(plain.id == first.items[0].id || plain.id == second.items[0].id);
     }
 
     #[tokio::test]

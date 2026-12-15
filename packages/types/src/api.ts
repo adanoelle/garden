@@ -42,6 +42,7 @@ import type {
 } from "./generated/index.js";
 import type { Connection } from "./generated/index.js";
 import type { Page } from "./generated/index.js";
+import type { TimeBucket, TimeClock } from "./generated/index.js";
 import type { ErrorCode, TauriError } from "./generated/index.js";
 import type { MediaImportResult } from "./generated/index.js";
 
@@ -424,11 +425,51 @@ export const media = {
  *
  * Provides type-safe access to all Garden IPC commands.
  */
+// ─────────────────────────────────────────────────────────────────────────────
+// Timeline API
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * The archive along time. A block has three clocks: when it was added,
+ * when it was put into a channel (`connected`, which needs a channel), and
+ * when the thing was made.
+ */
+export const timeline = {
+  /**
+   * Count blocks by period, earliest first: months for `added` and
+   * `connected`, years for `made`. With a channel, only its blocks.
+   */
+  periods(clock: TimeClock, channelId?: ChannelId): Promise<TimeBucket[]> {
+    return safeInvoke<TimeBucket[]>("timeline_periods", { clock, channelId });
+  },
+
+  /**
+   * The blocks of one period, in date order. `month` is 1 to 12, and is
+   * left out for the `made` clock, whose periods are years.
+   */
+  blocks(
+    clock: TimeClock,
+    year: number,
+    month: number | null,
+    options: { channelId?: ChannelId; limit?: number; offset?: number } = {},
+  ): Promise<Page<Block>> {
+    return safeInvoke<Page<Block>>("timeline_blocks", {
+      clock,
+      channelId: options.channelId,
+      year,
+      month,
+      limit: options.limit ?? 500,
+      offset: options.offset ?? 0,
+    });
+  },
+};
+
 export const garden = {
   channels,
   blocks,
   connections,
   media,
+  timeline,
 };
 
 export default garden;

@@ -16,3 +16,5 @@ export type { Route } from './layouts/garden-app-shell.js';
 export { GardenHomePage } from './pages/garden-home-page.js';
 export { GardenChannelPage } from './pages/garden-channel-page.js';
 export { GardenBlockPage } from './pages/garden-block-page.js';
+export { GardenTimelinePage } from './pages/garden-timeline-page.js';
+export type { TimelineView, TimelinePeriod } from './pages/garden-timeline-page.js';

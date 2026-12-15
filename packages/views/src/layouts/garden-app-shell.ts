@@ -16,6 +16,11 @@ import {
 } from '@garden/types';
 import type { Channel, Block, BlockUpdate } from '@garden/types';
 import type { MetadataValues } from '@garden/components';
+import { MONTHS } from '../pages/garden-timeline-page.js';
+import type { TimelineView, TimelinePeriod } from '../pages/garden-timeline-page.js';
+
+/** The most blocks one period's page asks for at once. */
+const PERIOD_LIMIT = 1000;
 
 // Import components for side effects (custom element registration)
 import '@garden/components';
@@ -24,6 +29,8 @@ export type Route =
   | { name: 'home' }
   | { name: 'channel'; id: string }
   | { name: 'unsorted' }
+  | { name: 'time' }
+  | { name: 'period'; period: TimelinePeriod }
   | { name: 'block'; id: string };
 
 /** Payload of the backend's `inbox:imported` event. */
@@ -359,6 +366,17 @@ export class GardenAppShell extends GardenView {
   /** Whether the block on show was opened from the unsorted view */
   private openedFromUnsorted = false;
 
+  /** What the timeline shows: which clock, and whose blocks */
+  @state()
+  private timelineView: TimelineView = { clock: 'added', channelId: null };
+
+  /** The blocks of the period on show */
+  @state()
+  private periodBlocks: Block[] = [];
+
+  /** The period the block on show was opened from, if it was */
+  private openedFromPeriod: TimelinePeriod | null = null;
+
   /** Stops listening for inbox imports. */
   private unlistenInbox: UnlistenFn | null = null;
 
@@ -495,11 +513,16 @@ export class GardenAppShell extends GardenView {
         this.route = { name: 'unsorted' };
         this.loadUnsorted();
         break;
+      case 'time':
+        this.error = null;
+        this.route = { name: 'time' };
+        break;
       case 'block':
         if (params?.id) {
           // Save the current channel as the source channel when navigating to a block
           this.sourceChannel = this.route.name === 'channel' ? this.currentChannel : null;
           this.openedFromUnsorted = this.route.name === 'unsorted';
+          this.openedFromPeriod = this.route.name === 'period' ? this.route.period : null;
           this.route = { name: 'block', id: params.id };
           this.loadBlock(params.id);
         }
@@ -557,6 +580,60 @@ export class GardenAppShell extends GardenView {
     }
   }
 
+  /** Open one period of the timeline as a page of blocks. */
+  private async openPeriod(period: TimelinePeriod) {
+    this.route = { name: 'period', period };
+    this.loading = true;
+    this.error = null;
+    this.currentChannel = null;
+
+    try {
+      const page = await garden.timeline.blocks(period.clock, period.year, period.month, {
+        channelId: period.channelId ?? undefined,
+        limit: PERIOD_LIMIT,
+      });
+      this.periodBlocks = page.items;
+      if (page.total > page.items.length) {
+        this.error = `Showing the first ${page.items.length} of ${page.total} blocks.`;
+      }
+    } catch (e) {
+      this.periodBlocks = [];
+      this.error = errorText(e);
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  private handleTimeSelected = () => {
+    this.navigateTo('time');
+  };
+
+  private handleTimelineChange = (e: CustomEvent<TimelineView>) => {
+    this.timelineView = e.detail;
+  };
+
+  private handlePeriodSelected = (e: CustomEvent<TimelinePeriod>) => {
+    void this.openPeriod(e.detail);
+  };
+
+  /** A period's name, and a line saying what gathers its blocks. */
+  private periodWords(period: TimelinePeriod): { heading: string; note: string } {
+    const heading = period.month
+      ? `${MONTHS[period.month - 1]} ${period.year}`
+      : String(period.year);
+    const channel = this.channels.find((c) => c.id === period.channelId)?.title;
+    const span = period.month ? 'month' : 'year';
+    let note: string;
+    if (period.clock === 'made') {
+      note = channel ? `Made this ${span}, in ${channel}.` : `Made this ${span}.`;
+    } else if (period.clock === 'connected') {
+      note = `Put into ${channel ?? 'the channel'} this ${span}.`;
+    } else {
+      note = `Added to Garden this ${span}.`;
+    }
+    return { heading, note: `${note} In date order, earliest first.` };
+  }
+
   private async loadBlock(id: string) {
     this.loading = true;
     this.error = null;
@@ -592,6 +669,8 @@ export class GardenAppShell extends GardenView {
       await this.loadChannel(this.route.id);
     } else if (this.route.name === 'unsorted') {
       await this.loadUnsorted();
+    } else if (this.route.name === 'period') {
+      await this.openPeriod(this.route.period);
     }
   };
 
@@ -625,6 +704,8 @@ export class GardenAppShell extends GardenView {
       this.navigateTo('channel', { id: this.sourceChannel.id });
     } else if (this.openedFromUnsorted) {
       this.navigateTo('unsorted');
+    } else if (this.openedFromPeriod) {
+      void this.openPeriod(this.openedFromPeriod);
     } else {
       this.navigateTo('home');
     }
@@ -709,6 +790,8 @@ export class GardenAppShell extends GardenView {
     const activeChannel = this.activeChannelId;
     const onUnsorted = route === 'unsorted' || (route === 'block' && this.openedFromUnsorted);
     const unsorted = this.unsortedBlocks.length;
+    const onTime =
+      route === 'time' || route === 'period' || (route === 'block' && !!this.openedFromPeriod);
 
     return html`
       <div class="frame">
@@ -731,6 +814,13 @@ export class GardenAppShell extends GardenView {
               @click=${this.handleUnsortedSelected}
             >
               unsorted${unsorted > 0 ? ` ${unsorted}` : ''}
+            </button>
+            <button
+              class="tab"
+              aria-current=${onTime ? 'page' : nothing}
+              @click=${this.handleTimeSelected}
+            >
+              time
             </button>
           </nav>
           <div class="ground" role="group" aria-label="Ground">
@@ -857,6 +947,29 @@ export class GardenAppShell extends GardenView {
             @garden:navigate-block=${this.handleBlockSelected}
           ></garden-channel-page>
         `;
+      case 'time':
+        return html`
+          <garden-timeline-page
+            .channels=${this.channels}
+            .view=${this.timelineView}
+            @garden:timeline-change=${this.handleTimelineChange}
+            @garden:navigate-period=${this.handlePeriodSelected}
+          ></garden-timeline-page>
+        `;
+      case 'period': {
+        const words = this.periodWords(this.route.period);
+        return html`
+          <garden-channel-page
+            unsorted
+            .channel=${null}
+            .heading=${words.heading}
+            .note=${words.note}
+            .blocks=${this.periodBlocks}
+            @garden:blocks-updated=${this.handleBlockCreated}
+            @garden:navigate-block=${this.handleBlockSelected}
+          ></garden-channel-page>
+        `;
+      }
       case 'block':
         return html`
           <garden-block-page
