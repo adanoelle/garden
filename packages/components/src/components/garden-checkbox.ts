@@ -70,7 +70,7 @@ export class GardenCheckbox extends GardenElement {
 
       /* Hover state */
       :host(:not([disabled])) .checkbox:hover .checkbox-control {
-        background-color: var(--garden-bg-selected);
+        box-shadow: inset 0 0 0 1px var(--garden-fg);
       }
 
       /* Focus state */
@@ -91,8 +91,7 @@ export class GardenCheckbox extends GardenElement {
       }
 
       :host([checked]:not([disabled])) .checkbox:hover .checkbox-control {
-        background-color: var(--garden-bg-selected);
-        color: var(--garden-fg);
+        box-shadow: inset 0 0 0 1px var(--garden-fg), inset 0 0 0 2px var(--garden-bg);
       }
 
       .check-symbol {

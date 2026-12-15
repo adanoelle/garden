@@ -1,6 +1,7 @@
 import { html, css, CSSResultGroup, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { GardenElement } from '../GardenElement.js';
+import './garden-tooltip.js';
 
 /**
  * Garden modal component.
@@ -118,7 +119,8 @@ export class GardenModal extends GardenElement {
       }
 
       .close-btn:hover {
-        background-color: var(--garden-bg-selected);
+        color: var(--garden-fg);
+        box-shadow: inset 0 0 0 1px var(--garden-line);
       }
 
       .close-btn:active {
@@ -360,14 +362,11 @@ export class GardenModal extends GardenElement {
             </span>
             ${this.showClose
               ? html`
-                  <button
-                    class="close-btn"
-                    @click=${this.close}
-                    aria-label="Close modal"
-                    title="Close"
-                  >
-                    ×
-                  </button>
+                  <garden-tooltip text="close" hint="esc" position="bottom-end">
+                    <button class="close-btn" @click=${this.close} aria-label="Close modal">
+                      ×
+                    </button>
+                  </garden-tooltip>
                 `
               : nothing}
           </header>

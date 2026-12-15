@@ -72,7 +72,7 @@ export class GardenImageBlock extends GardenElement {
 
       /* Dither on hover - gallery interaction */
       .frame:hover {
-        background-color: var(--garden-bg-hover);
+        border-color: var(--garden-fg-muted);
       }
 
       .frame:focus-visible {

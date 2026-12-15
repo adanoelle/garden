@@ -2,6 +2,7 @@ import { html, css, CSSResultGroup, nothing } from 'lit';
 import { customElement, property, state, query } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { GardenElement } from '../GardenElement.js';
+import './garden-tooltip.js';
 import { isTauri } from '@garden/types';
 
 /**
@@ -869,14 +870,19 @@ export class GardenVideoBlock extends GardenElement {
         </button>
       `}
 
-      <button
-        class="control-button"
-        @click=${this._handleFullscreenButtonClick}
-        aria-label=${isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
-        title=${isFullscreen ? 'Exit fullscreen (Esc)' : 'Fullscreen (F)'}
+      <garden-tooltip
+        text=${isFullscreen ? 'exit fullscreen' : 'fullscreen'}
+        hint=${isFullscreen ? 'esc' : 'f'}
+        position="top-end"
       >
-        ${isFullscreen ? '×' : '⊞'}
-      </button>
+        <button
+          class="control-button"
+          @click=${this._handleFullscreenButtonClick}
+          aria-label=${isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+        >
+          ${isFullscreen ? '×' : '⊞'}
+        </button>
+      </garden-tooltip>
     `;
   }
 

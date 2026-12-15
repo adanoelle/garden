@@ -93,7 +93,7 @@ export class GardenBreadcrumb extends GardenElement {
 
       /* Hover - subtle fill for non-active dots */
       .dot:hover:not(:disabled):not([data-active]) {
-        background-color: var(--garden-bg-hover);
+        border-color: var(--garden-fg);
       }
 
       /* Focus visible */

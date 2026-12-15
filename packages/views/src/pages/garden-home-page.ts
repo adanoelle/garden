@@ -128,7 +128,7 @@ export class GardenHomePage extends GardenView {
       }
 
       .channel-card:hover {
-        background-color: var(--garden-bg-hover);
+        border-color: var(--garden-fg-muted);
       }
 
       .channel-card:focus-visible {
@@ -287,6 +287,7 @@ export class GardenHomePage extends GardenView {
 
       .modal-close:hover {
         color: var(--garden-fg);
+        box-shadow: inset 0 0 0 1px var(--garden-line);
       }
 
       .modal-form {
@@ -612,14 +613,15 @@ export class GardenHomePage extends GardenView {
           <h1 class="breadcrumb">
             <span class="breadcrumb-current">Channels</span>
           </h1>
-          <button
-            class="add-button"
-            @click=${this._openCreateModal}
-            aria-label="Create channel"
-            title="Create channel"
-          >
-            +
-          </button>
+          <garden-tooltip text="create channel" position="bottom-end">
+            <button
+              class="add-button"
+              @click=${this._openCreateModal}
+              aria-label="Create channel"
+            >
+              +
+            </button>
+          </garden-tooltip>
         </div>
       </div>
 

@@ -2,6 +2,7 @@ import { html, css, CSSResultGroup, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { GardenElement } from '../GardenElement.js';
+import './garden-tooltip.js';
 
 /**
  * A channel connection for a block.
@@ -135,6 +136,7 @@ export class GardenConnectionsModal extends GardenElement {
 
       .close-btn:hover {
         color: var(--garden-fg);
+        box-shadow: inset 0 0 0 1px var(--garden-line);
       }
 
       /* Content */
@@ -153,7 +155,7 @@ export class GardenConnectionsModal extends GardenElement {
       }
 
       .connection:hover {
-        background-color: var(--garden-bg-subtle);
+        box-shadow: inset 0 0 0 1px var(--garden-line);
       }
 
       .connection-title {
@@ -163,7 +165,7 @@ export class GardenConnectionsModal extends GardenElement {
       }
 
       .connection-title:hover {
-        text-decoration: underline;
+        text-decoration: none;
       }
 
       .source-badge {
@@ -232,6 +234,8 @@ export class GardenConnectionsModal extends GardenElement {
 
       .add-connection:hover {
         color: var(--garden-fg);
+        outline: 1px solid var(--garden-line);
+        outline-offset: 3px;
       }
 
       .add-connection::before {
@@ -406,16 +410,20 @@ export class GardenConnectionsModal extends GardenElement {
           ${connection.isSource ? html`<span class="source-badge">(source)</span>` : nothing}
         </span>
         <div class="connection-actions">
-          <button
-            class="action-btn"
-            @click=${() => this._navigateToChannel(connection)}
-            title="Go to channel"
-          >→</button>
-          <button
-            class="action-btn remove"
-            @click=${() => this._requestDisconnect(connection)}
-            title="Remove from channel"
-          >⊖</button>
+          <garden-tooltip text="go to channel" position="left">
+            <button
+              class="action-btn"
+              @click=${() => this._navigateToChannel(connection)}
+              aria-label="Go to channel"
+            >→</button>
+          </garden-tooltip>
+          <garden-tooltip text="remove from channel" position="left">
+            <button
+              class="action-btn remove"
+              @click=${() => this._requestDisconnect(connection)}
+              aria-label="Remove from channel"
+            >⊖</button>
+          </garden-tooltip>
         </div>
       </div>
     `;

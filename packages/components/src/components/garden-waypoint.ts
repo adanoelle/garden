@@ -172,6 +172,7 @@ export class GardenWaypoint extends GardenElement {
 
       .close-btn:hover {
         color: var(--garden-fg);
+        box-shadow: inset 0 0 0 1px var(--garden-line);
       }
 
       /* Content sections */
@@ -220,7 +221,7 @@ export class GardenWaypoint extends GardenElement {
       }
 
       .path-dot:hover {
-        background-color: var(--garden-bg-hover);
+        border-color: var(--garden-fg);
       }
 
       .path-dot[data-active] {
@@ -253,7 +254,10 @@ export class GardenWaypoint extends GardenElement {
         transition: background-color var(--garden-duration-fast) var(--garden-ease-out);
       }
 
-      .item:hover,
+      .item:hover {
+        box-shadow: inset 0 0 0 1px var(--garden-line);
+      }
+
       .item[data-selected] {
         background-color: var(--garden-bg-subtle);
       }

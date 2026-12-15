@@ -94,8 +94,12 @@ export class GardenContextMenu extends GardenElement {
         outline: none;
       }
 
-      /* Hover/Focus - Dither pattern */
-      .menu-item:hover:not(.disabled),
+      /* Under the pointer: a hairline box. The fill below is for the item the
+         keyboard is on. */
+      .menu-item:hover:not(.disabled) {
+        box-shadow: inset 0 0 0 1px var(--garden-line);
+      }
+
       .menu-item:focus-visible:not(.disabled),
       .menu-item.highlighted:not(.disabled) {
         background-color: var(--garden-bg-selected);
@@ -133,11 +137,9 @@ export class GardenContextMenu extends GardenElement {
       }
 
       /* Keep meta visible on hover */
-      .menu-item:hover:not(.disabled) .menu-item-meta,
       .menu-item:focus-visible:not(.disabled) .menu-item-meta,
       .menu-item.highlighted:not(.disabled) .menu-item-meta {
-        color: var(--garden-bg);
-        opacity: 0.8;
+        color: var(--garden-fg);
       }
 
       .shortcut {

@@ -2,6 +2,7 @@ import { html, css, CSSResultGroup, nothing, unsafeCSS } from 'lit';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { GardenElement } from '../GardenElement.js';
+import './garden-tooltip.js';
 import { highlightStrudel, highlightStyles } from '../utils/strudel-highlight.js';
 
 /**
@@ -68,7 +69,7 @@ export class GardenBlock extends GardenElement {
       }
 
       .control-btn:hover:not(:disabled) {
-        background-color: var(--garden-bg-selected);
+        box-shadow: inset 0 0 0 1px var(--garden-fg);
       }
 
       .control-btn:active:not(:disabled) {
@@ -464,24 +465,26 @@ export class GardenBlock extends GardenElement {
         <div class="block-header">
           <span class="block-label">${this._loading ? 'loading...' : 'strudel pattern'}</span>
           <div class="block-controls">
-            <button
-              class="control-btn"
-              @click=${this._play}
-              ?disabled=${this.playing || this._loading}
-              aria-label="Play pattern"
-              title="Play"
-            >
-              ▶
-            </button>
-            <button
-              class="control-btn"
-              @click=${this._stop}
-              ?disabled=${!this.playing}
-              aria-label="Stop pattern"
-              title="Stop"
-            >
-              ■
-            </button>
+            <garden-tooltip text="play" position="bottom-end">
+              <button
+                class="control-btn"
+                @click=${this._play}
+                ?disabled=${this.playing || this._loading}
+                aria-label="Play pattern"
+              >
+                ▶
+              </button>
+            </garden-tooltip>
+            <garden-tooltip text="stop" position="bottom-end">
+              <button
+                class="control-btn"
+                @click=${this._stop}
+                ?disabled=${!this.playing}
+                aria-label="Stop pattern"
+              >
+                ■
+              </button>
+            </garden-tooltip>
           </div>
         </div>
 

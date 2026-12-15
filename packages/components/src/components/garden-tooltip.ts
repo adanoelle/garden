@@ -65,6 +65,20 @@ export class GardenTooltip extends GardenElement {
         transform: translateX(-50%);
       }
 
+      /* Position: bottom-end. Below, with its right edge on the trigger's:
+         for a trigger near the right edge of the window, where a centred
+         tooltip would run off it. */
+      .tooltip[data-position="bottom-end"] {
+        top: calc(100% + 8px);
+        right: 0;
+      }
+
+      /* Position: top-end. Above, with its right edge on the trigger's. */
+      .tooltip[data-position="top-end"] {
+        bottom: calc(100% + 8px);
+        right: 0;
+      }
+
       /* Position: left */
       .tooltip[data-position="left"] {
         right: calc(100% + 8px);
@@ -104,7 +118,7 @@ export class GardenTooltip extends GardenElement {
 
   /** Preferred position */
   @property()
-  position: 'top' | 'bottom' | 'left' | 'right' = 'top';
+  position: 'top' | 'top-end' | 'bottom' | 'bottom-end' | 'left' | 'right' = 'top';
 
   /** Delay before showing (ms) */
   @property({ type: Number })

@@ -180,7 +180,7 @@ export class GardenChannelPage extends GardenView {
       }
 
       .block-card:hover .cell {
-        background: var(--garden-bg-hover);
+        border-color: var(--garden-fg-muted);
       }
 
       .block-card.selected .cell {
@@ -324,7 +324,8 @@ export class GardenChannelPage extends GardenView {
 
       .remove-link:hover {
         color: var(--garden-fg);
-        text-decoration: underline;
+        outline: 1px solid var(--garden-line);
+        outline-offset: 3px;
       }
 
       .remove-link:focus-visible {
@@ -354,7 +355,7 @@ export class GardenChannelPage extends GardenView {
 
       .view-tab:hover {
         color: var(--garden-fg);
-        background: var(--garden-bg-hover);
+        box-shadow: inset 0 0 0 1px var(--garden-line);
       }
 
       .view-tab[aria-pressed='true'] {
@@ -400,7 +401,7 @@ export class GardenChannelPage extends GardenView {
       }
 
       .row:hover {
-        background: var(--garden-bg-hover);
+        box-shadow: inset 0 0 0 1px var(--garden-line);
       }
 
       .row.open,
@@ -524,8 +525,8 @@ export class GardenChannelPage extends GardenView {
       }
 
       .also-in .text-button:hover {
-        background: var(--garden-bg-hover);
-        text-decoration: none;
+        box-shadow: inset 0 0 0 1px var(--garden-line);
+        outline: none;
       }
 
       .also-in .text-button:active {
@@ -553,7 +554,8 @@ export class GardenChannelPage extends GardenView {
 
       .text-button:hover {
         color: var(--garden-fg);
-        text-decoration: underline;
+        outline: 1px solid var(--garden-line);
+        outline-offset: 3px;
       }
 
       .pager {
@@ -1446,14 +1448,15 @@ export class GardenChannelPage extends GardenView {
                   ${this.unsorted
                     ? nothing
                     : html`
-                        <button
-                          class="add-button"
-                          @click=${this._openImportModal}
-                          aria-label="Add block (Ctrl+N)"
-                          title="Add block (Ctrl+N)"
-                        >
-                          +
-                        </button>
+                        <garden-tooltip text="add block" hint="ctrl+n" position="bottom-end">
+                          <button
+                            class="add-button"
+                            @click=${this._openImportModal}
+                            aria-label="Add block (Ctrl+N)"
+                          >
+                            +
+                          </button>
+                        </garden-tooltip>
                       `}
                 `}
           </div>

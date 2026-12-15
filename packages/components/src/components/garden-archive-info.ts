@@ -102,7 +102,8 @@ export class GardenArchiveInfo extends GardenElement {
       }
 
       .channels-link:hover {
-        text-decoration: underline;
+        outline: 1px solid var(--garden-line);
+        outline-offset: 3px;
       }
     `,
   ];

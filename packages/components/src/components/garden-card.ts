@@ -1,6 +1,7 @@
 import { html, css, CSSResultGroup, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { GardenElement } from '../GardenElement.js';
+import './garden-tooltip.js';
 
 /**
  * Garden card component.
@@ -52,8 +53,7 @@ export class GardenCard extends GardenElement {
 
       :host([clickable]) .card:hover,
       .card[href]:hover {
-        /* Subtle bg shift - NOT dither pattern */
-        background-color: var(--garden-bg-subtle);
+        box-shadow: inset 0 0 0 1px var(--garden-fg);
       }
 
       :host([clickable]) .card:active,
@@ -102,10 +102,15 @@ export class GardenCard extends GardenElement {
 
       /* === MENU BUTTON === */
 
-      .menu-button {
+      /* The app's tooltip wraps the menu button, so the wrapper takes the
+         button's place in the corner. */
+      .menu-tip {
         position: absolute;
         top: var(--garden-space-2);
         right: var(--garden-space-2);
+      }
+
+      .menu-button {
         width: 28px;
         height: 28px;
         display: flex;
@@ -135,7 +140,7 @@ export class GardenCard extends GardenElement {
 
       .menu-button:hover {
         color: var(--garden-fg);
-        border-color: var(--garden-fg);
+        border-color: var(--garden-line);
       }
 
       .menu-button:focus-visible {
@@ -146,7 +151,7 @@ export class GardenCard extends GardenElement {
 
       /* Dither hover effect */
       .menu-button:hover {
-        background-color: var(--garden-bg-selected);
+        background-color: transparent;
       }
 
       .menu-button:active {
@@ -310,13 +315,14 @@ export class GardenCard extends GardenElement {
   private _renderContent() {
     return html`
       ${this.showMenu ? html`
-        <button
-          class="menu-button"
-          @click=${this._handleMenuClick}
-          @contextmenu=${this._handleMenuContextMenu}
-          aria-label="Open menu"
-          title="Menu"
-        >···</button>
+        <garden-tooltip class="menu-tip" text="menu" position="bottom-end">
+          <button
+            class="menu-button"
+            @click=${this._handleMenuClick}
+            @contextmenu=${this._handleMenuContextMenu}
+            aria-label="Open menu"
+          >···</button>
+        </garden-tooltip>
       ` : nothing}
       <div class="card-header">
         <slot name="header"></slot>

@@ -103,7 +103,7 @@ export class GardenGrid extends GardenElement {
       }
 
       .page-btn:hover:not(:disabled) {
-        background-color: var(--garden-bg-selected);
+        border-color: var(--garden-fg);
       }
 
       .page-btn:active:not(:disabled) {

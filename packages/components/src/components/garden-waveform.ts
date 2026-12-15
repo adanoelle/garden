@@ -35,7 +35,7 @@ export class GardenWaveform extends GardenElement {
       }
 
       .visualizer:hover {
-        background-color: var(--garden-bg-subtle);
+        box-shadow: inset 0 0 0 1px var(--garden-fg);
       }
 
       .bar-container {
