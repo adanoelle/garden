@@ -18,10 +18,15 @@ This is the core pattern for ALL interactive components:
 | State | Visual | Implementation |
 |-------|--------|----------------|
 | Rest | Clean, minimal, hairline border only | `background: transparent; border: 1px solid var(--garden-line)` |
-| Hover/Focus | Flat fill, text unchanged | `background-color: var(--garden-bg-hover)` or `var(--garden-bg-selected)` |
+| Hover | A hairline box; never a fill | `box-shadow: inset 0 0 0 1px var(--garden-line)`. Something that already has a border darkens it instead (`border-color`). Text with no padding takes `outline: 1px solid var(--garden-line); outline-offset: 3px` |
+| Focus | The focus ring | `outline: var(--garden-focus-ring)` |
+| Current, selected, keyboard highlight | Flat fill | `background-color: var(--garden-bg-selected)` |
 | Active | Solid inversion | `background-color: var(--garden-fg); color: var(--garden-bg)` |
 | Pressed | Solid inversion (persists) | Same as active, but stays after release |
 | Disabled | Disabled text colour, never opacity; no interactions | `color: var(--garden-fg-disabled); cursor: not-allowed` (and `border-color` where the border is ink) |
+
+The hairline means "under the pointer"; a fill means state. Underlines are
+for links that leave the app.
 
 ## Color Palette (Farrow & Ball inspired)
 
@@ -145,7 +150,7 @@ Demo page at `http://localhost:5173/demo/index.html`
 ## Design Decisions to Preserve
 
 1. **No gradients or textures** - Flat colors only
-2. **No rounded corners** - `border-radius: 0`
+2. **No rounded corners** - `border-radius: 0`. The one exception is the pair of ground discs in the header.
 3. **No shadows** - Depth via hairlines and the grey ladder
 4. **One signal colour** - `--garden-signal` marks state (selected, gathered); never decoration
 5. **Hairlines** - Frames and dividers are `1px solid var(--garden-line)`, including the one around the whole application

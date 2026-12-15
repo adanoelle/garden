@@ -80,7 +80,7 @@ export class GardenBlockPage extends GardenView {
 
       .breadcrumb-link:hover {
         color: var(--garden-fg);
-        background: var(--garden-bg-hover);
+        box-shadow: inset 0 0 0 1px var(--garden-line);
       }
 
       .breadcrumb-link:active {
@@ -155,7 +155,7 @@ export class GardenBlockPage extends GardenView {
 
       .action:hover {
         color: var(--garden-fg);
-        background: var(--garden-bg-hover);
+        box-shadow: inset 0 0 0 1px var(--garden-line);
       }
 
       .action:active {
@@ -345,7 +345,7 @@ export class GardenBlockPage extends GardenView {
       }
 
       .fullscreen-close:hover {
-        background: var(--garden-bg-selected);
+        border-color: var(--garden-fg);
       }
 
       .fullscreen-close:active {

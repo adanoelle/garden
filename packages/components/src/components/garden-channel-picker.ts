@@ -84,6 +84,7 @@ export class GardenChannelPicker extends GardenElement {
 
       .close-button:hover {
         color: var(--garden-fg);
+        box-shadow: inset 0 0 0 1px var(--garden-line);
       }
 
       .close-button:focus-visible {
@@ -139,8 +140,7 @@ export class GardenChannelPicker extends GardenElement {
       }
 
       .option:hover {
-        background: var(--garden-fg);
-        color: var(--garden-bg);
+        border-color: var(--garden-line);
       }
 
       .option.new {
@@ -148,7 +148,7 @@ export class GardenChannelPicker extends GardenElement {
       }
 
       .option.new:hover {
-        color: var(--garden-bg);
+        color: var(--garden-fg);
       }
 
       .empty {

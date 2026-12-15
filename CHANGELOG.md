@@ -56,6 +56,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ("also in"); a name there goes to that channel.
 - Dates are written one way, year-month-day, in the grid, the index, the
   drawer and a block's page.
+- Hovering draws a hairline box, everywhere; fills are kept for what is
+  current or selected. Things with a border darken it instead.
+- The ground is chosen from two small discs in the header, in the grounds'
+  own colours, in place of words.
+- Tooltips are drawn by the app, in its own type and lines.
 
 ### Fixed
 

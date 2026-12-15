@@ -63,12 +63,11 @@ export class GardenButton extends GardenElement {
       
       /* Hover - flat fill */
       button:hover:not(:disabled) {
-        background-color: var(--garden-bg-selected);
+        box-shadow: inset 0 0 0 1px var(--garden-fg);
       }
       
       /* Focus - Same as hover for keyboard nav */
       button:focus-visible {
-        background-color: var(--garden-bg-selected);
         outline: var(--garden-focus-ring);
         outline-offset: var(--garden-focus-offset);
       }
@@ -95,6 +94,11 @@ export class GardenButton extends GardenElement {
       }
       
       
+      :host([variant="ghost"]) button:hover:not(:disabled) {
+        border-color: var(--garden-line);
+        box-shadow: none;
+      }
+
       /* Solid variant - inverted at rest */
       :host([variant="solid"]) button {
         background-color: var(--garden-fg);
@@ -102,8 +106,7 @@ export class GardenButton extends GardenElement {
       }
       
       :host([variant="solid"]) button:hover:not(:disabled) {
-        background-color: var(--garden-bg-selected);
-        color: var(--garden-fg);
+        box-shadow: inset 0 0 0 1px var(--garden-fg), inset 0 0 0 2px var(--garden-bg);
       }
       
       :host([variant="solid"]) button:active:not(:disabled) {

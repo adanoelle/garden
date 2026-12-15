@@ -109,14 +109,52 @@ export class GardenAppShell extends GardenView {
       .ground {
         display: flex;
         align-items: center;
-        gap: var(--garden-space-1);
+        gap: var(--garden-space-3);
         margin-left: auto;
       }
 
-      .ground-label {
-        color: var(--garden-fg-muted);
-        padding-right: var(--garden-space-2);
+/* Each ground is offered as a small disc of its own colour, with no
+         words: something to come upon. The colours are fixed, not tokens, so
+         a disc shows its ground whichever one the page is on. The one in use
+         is ringed in ink. */
+      .swatch {
+        width: 12px;
+        height: 12px;
+        padding: 0;
+        border: 1px solid var(--garden-line);
+        border-radius: 50%;
+        cursor: pointer;
+        /* A larger target than the disc, without moving it */
+        position: relative;
       }
+
+      .swatch::after {
+        content: '';
+        position: absolute;
+        inset: -7px;
+      }
+
+      .swatch.toned {
+        background: #cdcac4;
+      }
+
+      .swatch.neutral {
+        background: #cccac8;
+      }
+
+      .swatch:hover {
+        border-color: var(--garden-fg-muted);
+      }
+
+      .swatch[aria-pressed='true'] {
+        border-color: var(--garden-fg);
+      }
+
+      .swatch:focus-visible {
+        outline: var(--garden-focus-ring);
+        outline-offset: 2px;
+      }
+
 
       /* Window controls, drawn by the app where the system gives the window
          no title bar. Three hairline glyphs in cells the height of a tab,
@@ -130,8 +168,19 @@ export class GardenAppShell extends GardenView {
         border-left: 1px solid var(--garden-line);
       }
 
+      /* The tooltip wrapper takes the cell's place in the row, so the
+         button inside it fills the wrapper. */
+      .window-controls garden-tooltip {
+        display: flex;
+      }
+
+      .ground garden-tooltip {
+        display: flex;
+      }
+
       .window-control {
         display: inline-flex;
+        height: 100%;
         align-items: center;
         justify-content: center;
         width: 28px;
@@ -152,11 +201,10 @@ export class GardenAppShell extends GardenView {
 
       .window-control:hover {
         color: var(--garden-fg);
-        background: var(--garden-bg-hover);
+        box-shadow: inset 0 0 0 1px var(--garden-line);
       }
 
       /* Close inverts on hover; it does not turn red. */
-      .window-control.close:hover,
       .window-control:active {
         color: var(--garden-bg);
         background: var(--garden-fg);
@@ -172,10 +220,22 @@ export class GardenAppShell extends GardenView {
         background: var(--garden-bg-selected);
       }
 
-      .tab:hover,
+      .tab:hover {
+        color: var(--garden-fg);
+        box-shadow: inset 0 0 0 1px var(--garden-line);
+      }
+
+      /* A channel's name under the pointer is boxed in a hairline, not
+         filled: the fill in this list means "the channel you are in". */
       .side-link:hover {
         color: var(--garden-fg);
-        background: var(--garden-bg-hover);
+        border-color: var(--garden-line);
+      }
+
+      .side-link:active {
+        color: var(--garden-bg);
+        background: var(--garden-fg);
+        border-color: var(--garden-fg);
       }
 
       .tab[aria-current='page'],
@@ -218,7 +278,10 @@ export class GardenAppShell extends GardenView {
         display: block;
         width: 100%;
         box-sizing: border-box;
-        padding: var(--garden-space-1) var(--garden-space-2);
+        /* The border is there at rest, unseen, so the box on hover does
+           not move the name. The padding gives up the pixel it takes. */
+        border: 1px solid transparent;
+        padding: calc(var(--garden-space-1) - 1px) calc(var(--garden-space-2) - 1px);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -669,56 +732,60 @@ export class GardenAppShell extends GardenView {
             </button>
           </nav>
           <div class="ground" role="group" aria-label="Ground">
-            <span class="ground-label">ground</span>
-            <button
-              class="tab"
-              aria-pressed=${this.ground === 'toned' ? 'true' : 'false'}
-              @click=${this.chooseToned}
-            >
-              toned
-            </button>
-            <button
-              class="tab"
-              aria-pressed=${this.ground === 'neutral' ? 'true' : 'false'}
-              @click=${this.chooseNeutral}
-            >
-              neutral
-            </button>
+            <garden-tooltip text="toned paper" position="bottom-end">
+              <button
+                class="swatch toned"
+                aria-label="Toned paper"
+                aria-pressed=${this.ground === 'toned' ? 'true' : 'false'}
+                @click=${this.chooseToned}
+              ></button>
+            </garden-tooltip>
+            <garden-tooltip text="neutral grey" position="bottom-end">
+              <button
+                class="swatch neutral"
+                aria-label="Neutral grey"
+                aria-pressed=${this.ground === 'neutral' ? 'true' : 'false'}
+                @click=${this.chooseNeutral}
+              ></button>
+            </garden-tooltip>
           </div>
           ${this.windowControls
             ? html`
                 <div class="window-controls" role="group" aria-label="Window">
-                  <button
-                    class="window-control"
-                    aria-label="Minimise"
-                    title="minimise"
-                    @click=${this.handleMinimize}
-                  >
-                    <svg viewBox="0 0 11 11" width="11" height="11" aria-hidden="true">
-                      <line x1="1.5" y1="5.5" x2="9.5" y2="5.5"></line>
-                    </svg>
-                  </button>
-                  <button
-                    class="window-control"
-                    aria-label="Maximise"
-                    title="maximise"
-                    @click=${this.handleMaximize}
-                  >
-                    <svg viewBox="0 0 11 11" width="11" height="11" aria-hidden="true">
-                      <rect x="1.5" y="1.5" width="8" height="8"></rect>
-                    </svg>
-                  </button>
-                  <button
-                    class="window-control close"
-                    aria-label="Close"
-                    title="close"
-                    @click=${this.handleClose}
-                  >
-                    <svg viewBox="0 0 11 11" width="11" height="11" aria-hidden="true">
-                      <line x1="1.5" y1="1.5" x2="9.5" y2="9.5"></line>
-                      <line x1="9.5" y1="1.5" x2="1.5" y2="9.5"></line>
-                    </svg>
-                  </button>
+                  <garden-tooltip text="minimise" position="bottom-end">
+                    <button
+                      class="window-control"
+                      aria-label="Minimise"
+                      @click=${this.handleMinimize}
+                    >
+                      <svg viewBox="0 0 11 11" width="11" height="11" aria-hidden="true">
+                        <line x1="1.5" y1="5.5" x2="9.5" y2="5.5"></line>
+                      </svg>
+                    </button>
+                  </garden-tooltip>
+                  <garden-tooltip text="maximise" position="bottom-end">
+                    <button
+                      class="window-control"
+                      aria-label="Maximise"
+                      @click=${this.handleMaximize}
+                    >
+                      <svg viewBox="0 0 11 11" width="11" height="11" aria-hidden="true">
+                        <rect x="1.5" y="1.5" width="8" height="8"></rect>
+                      </svg>
+                    </button>
+                  </garden-tooltip>
+                  <garden-tooltip text="close" position="bottom-end">
+                    <button
+                      class="window-control close"
+                      aria-label="Close"
+                      @click=${this.handleClose}
+                    >
+                      <svg viewBox="0 0 11 11" width="11" height="11" aria-hidden="true">
+                        <line x1="1.5" y1="1.5" x2="9.5" y2="9.5"></line>
+                        <line x1="9.5" y1="1.5" x2="1.5" y2="9.5"></line>
+                      </svg>
+                    </button>
+                  </garden-tooltip>
                 </div>
               `
             : nothing}
@@ -734,7 +801,6 @@ export class GardenAppShell extends GardenView {
                     <button
                       class="side-link"
                       aria-current=${channel.id === activeChannel ? 'page' : nothing}
-                      title=${channel.title}
                       @click=${() => this.navigateTo('channel', { id: channel.id })}
                     >
                       ${channel.title}

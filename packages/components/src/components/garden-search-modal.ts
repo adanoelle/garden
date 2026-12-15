@@ -145,19 +145,22 @@ export class GardenSearchModal extends GardenElement {
         transition: all var(--garden-duration-fast) var(--garden-ease-out);
       }
 
-      .result-link:hover,
+      /* Under the pointer: a hairline box. The fill below is for the result the
+         keyboard is on. */
+      .result-link:hover {
+        box-shadow: inset 0 0 0 1px var(--garden-line);
+      }
+
       .result-link.selected {
         background-color: var(--garden-bg-selected);
       }
 
-      .result-link:hover .result-title,
       .result-link.selected .result-title {
         text-shadow:
           0 0 2px var(--garden-bg),
           0 0 4px var(--garden-bg);
       }
 
-      .result-link:hover .result-type,
       .result-link.selected .result-type {
         text-shadow:
           0 0 2px var(--garden-bg),
@@ -189,7 +192,6 @@ export class GardenSearchModal extends GardenElement {
         margin-top: 2px;
       }
 
-      .result-link:hover .result-subtitle,
       .result-link.selected .result-subtitle {
         text-shadow:
           0 0 2px var(--garden-bg),

@@ -112,6 +112,7 @@ export class GardenMetadataModal extends GardenElement {
 
       .close-button:hover {
         color: var(--garden-fg);
+        box-shadow: inset 0 0 0 1px var(--garden-line);
       }
 
       .close-button:focus-visible {

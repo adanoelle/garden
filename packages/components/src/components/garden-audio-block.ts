@@ -67,7 +67,7 @@ export class GardenAudioBlock extends GardenElement {
       }
 
       .play-button:hover:not(:disabled) {
-        background-color: var(--garden-bg-selected);
+        border-color: var(--garden-fg);
       }
 
       .play-button:active:not(:disabled) {

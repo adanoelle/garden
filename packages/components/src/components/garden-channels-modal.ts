@@ -90,6 +90,7 @@ export class GardenChannelsModal extends GardenElement {
 
       .close-button:hover {
         color: var(--garden-fg);
+        box-shadow: inset 0 0 0 1px var(--garden-line);
       }
 
       .close-button:focus-visible {
@@ -123,7 +124,7 @@ export class GardenChannelsModal extends GardenElement {
       }
 
       .channel-link:hover {
-        background-color: var(--garden-bg-selected);
+        border-color: var(--garden-line);
       }
 
       .channel-link:focus-visible {
@@ -143,8 +144,7 @@ export class GardenChannelsModal extends GardenElement {
       }
 
       .channel-link:hover .channel-meta {
-        color: var(--garden-bg);
-        opacity: 0.8;
+        color: var(--garden-fg-muted);
       }
 
       /* Empty state */

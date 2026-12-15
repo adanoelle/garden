@@ -1,6 +1,7 @@
 import { html, css, CSSResultGroup, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { GardenElement } from '../GardenElement.js';
+import './garden-tooltip.js';
 
 /**
  * Block frame component for displaying block content.
@@ -99,10 +100,15 @@ export class GardenBlockFrame extends GardenElement {
       }
 
       /* Menu button - appears on hover */
-      .menu-button {
+      /* The app's tooltip wraps the menu button, so the wrapper takes the
+         button's place in the corner. */
+      .menu-tip {
         position: absolute;
         top: var(--garden-space-2);
         right: var(--garden-space-2);
+      }
+
+      .menu-button {
         width: 28px;
         height: 28px;
         display: flex;
@@ -124,8 +130,8 @@ export class GardenBlockFrame extends GardenElement {
       }
 
       .menu-button:hover {
-        background: var(--garden-bg-selected);
         color: var(--garden-fg);
+        box-shadow: inset 0 0 0 1px var(--garden-line);
       }
 
       .menu-button:active {
@@ -208,12 +214,13 @@ export class GardenBlockFrame extends GardenElement {
         @keydown=${this._handleKeydown}
       >
         ${this.showMenu ? html`
-          <button
-            class="menu-button"
-            @click=${this._handleMenuClick}
-            aria-label="Block menu"
-            title="More options"
-          >...</button>
+          <garden-tooltip class="menu-tip" text="more options" position="bottom-end">
+            <button
+              class="menu-button"
+              @click=${this._handleMenuClick}
+              aria-label="Block menu"
+            >...</button>
+          </garden-tooltip>
         ` : nothing}
         <div class="content">
           <slot></slot>
