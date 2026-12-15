@@ -54,32 +54,53 @@ export class GardenBlockPage extends GardenView {
         border-bottom: 1px solid var(--garden-line);
       }
 
+/* The way back: a small line of places above the title */
       .breadcrumb {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: var(--garden-space-2);
-        margin: 0;
-        font-size: var(--garden-text-2xl);
-        font-weight: 700;
+        gap: var(--garden-space-1);
+        margin: 0 0 var(--garden-space-2) calc(-1 * var(--garden-space-2));
+        font-size: var(--garden-text-sm);
+        color: var(--garden-fg-muted);
       }
 
       .breadcrumb-link {
+        font: inherit;
         color: var(--garden-fg-muted);
+        background: transparent;
+        border: 0;
+        padding: var(--garden-space-1) var(--garden-space-2);
         cursor: pointer;
+      }
+
+      .breadcrumb-link.place {
+        text-transform: lowercase;
       }
 
       .breadcrumb-link:hover {
         color: var(--garden-fg);
-        text-decoration: underline;
+        background: var(--garden-bg-hover);
       }
 
-      .breadcrumb-separator {
-        color: var(--garden-fg-muted);
-        font-weight: 400;
+      .breadcrumb-link:active {
+        color: var(--garden-bg);
+        background: var(--garden-fg);
       }
 
-      .breadcrumb-current {
+      .breadcrumb-link:focus-visible {
+        outline: var(--garden-focus-ring);
+        outline-offset: -2px;
+      }
+
+      /* The block's own name, in the size and weight of a channel title */
+      .title {
+        margin: 0;
+        font-size: var(--garden-text-3xl);
+        font-weight: 500;
+        line-height: var(--garden-leading-tight);
         color: var(--garden-fg);
+        overflow-wrap: anywhere;
       }
 
       /* Main content area - two column layout */
@@ -105,12 +126,44 @@ export class GardenBlockPage extends GardenView {
         max-width: 280px;
       }
 
+      /* What can be done with the block: a list of text buttons under the
+         info list, on the same left edge as its values */
       .block-actions {
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        gap: var(--garden-space-1);
-        margin-top: var(--garden-space-3);
+        margin-top: var(--garden-space-4);
+        padding-top: var(--garden-space-3);
+        /* The info list's label column (80px) and its gap, less the
+           button's own padding, so the words line up with the values */
+        margin-left: calc(80px + var(--garden-space-3) - var(--garden-space-2));
+      }
+
+      .action {
+        font: inherit;
+        font-size: var(--garden-text-sm);
+        color: var(--garden-fg-muted);
+        background: transparent;
+        border: 0;
+        padding: var(--garden-space-1) var(--garden-space-2);
+        cursor: pointer;
+        text-align: left;
+        text-transform: lowercase;
+      }
+
+      .action:hover {
+        color: var(--garden-fg);
+        background: var(--garden-bg-hover);
+      }
+
+      .action:active {
+        color: var(--garden-bg);
+        background: var(--garden-fg);
+      }
+
+      .action:focus-visible {
+        outline: var(--garden-focus-ring);
+        outline-offset: -2px;
       }
 
       .action-error {
@@ -150,7 +203,7 @@ export class GardenBlockPage extends GardenView {
       }
 
       .block-link-title {
-        font-weight: 700;
+        font-weight: 500;
         font-size: var(--garden-text-lg);
       }
 
@@ -211,7 +264,7 @@ export class GardenBlockPage extends GardenView {
       }
 
       .audio-title {
-        font-weight: 700;
+        font-weight: 500;
         font-size: var(--garden-text-lg);
       }
 
@@ -286,11 +339,21 @@ export class GardenBlockPage extends GardenView {
         font-family: inherit;
         font-size: var(--garden-text-sm);
         color: var(--garden-fg);
+        text-transform: lowercase;
       }
 
       .fullscreen-close:hover {
+        background: var(--garden-bg-selected);
+      }
+
+      .fullscreen-close:active {
         background: var(--garden-fg);
         color: var(--garden-bg);
+      }
+
+      .fullscreen-close:focus-visible {
+        outline: var(--garden-focus-ring);
+        outline-offset: 2px;
       }
     `,
   ];
@@ -840,6 +903,25 @@ export class GardenBlockPage extends GardenView {
     }));
   }
 
+  /** The block's name as the page shows it: what it was called, or what it is. */
+  private _blockTitle(block: Block): string {
+    const content = block.content;
+    switch (content.type) {
+      case 'text':
+        return content.body.length > 60 ? `${content.body.slice(0, 60)}…` : content.body;
+      case 'link':
+        return content.title || block.source_title || 'Link';
+      case 'image':
+        return content.alt_text || block.source_title || 'Image';
+      case 'video':
+        return content.alt_text || block.source_title || 'Video';
+      case 'audio':
+        return content.title || content.artist || block.source_title || 'Audio';
+      default:
+        return 'Block';
+    }
+  }
+
   override render() {
     if (!this.block) {
       return html`<div class="error">Block not found</div>`;
@@ -849,15 +931,14 @@ export class GardenBlockPage extends GardenView {
 
     return html`
       <div class="header">
-        <h1 class="breadcrumb">
-          <span class="breadcrumb-link" @click=${this._handleBack}>Garden</span>
-          <span class="breadcrumb-separator">/</span>
+        <nav class="breadcrumb" aria-label="Back to">
+          <button class="breadcrumb-link place" @click=${this._handleBack}>Garden</button>
           ${this.sourceChannel ? html`
-            <span class="breadcrumb-link" @click=${this._handleNavigateToChannel}>${this.sourceChannel.title}</span>
-            <span class="breadcrumb-separator">/</span>
+            <span aria-hidden="true">/</span>
+            <button class="breadcrumb-link" @click=${this._handleNavigateToChannel}>${this.sourceChannel.title}</button>
           ` : null}
-          <span class="breadcrumb-current">Block</span>
-        </h1>
+        </nav>
+        <h1 class="title">${this._blockTitle(block)}</h1>
       </div>
 
       <div class="main-content">
@@ -887,22 +968,22 @@ export class GardenBlockPage extends GardenView {
             @garden:channels-click=${this._handleChannelsClick}
           ></garden-archive-info>
           <div class="block-actions">
-            <garden-button variant="ghost" size="sm" @click=${this._handleEditMetadata}>
+            <button class="action" @click=${this._handleEditMetadata}>
               Edit metadata
-            </garden-button>
-            <garden-button variant="ghost" size="sm" @click=${this._openAddPicker}>
+            </button>
+            <button class="action" @click=${this._openAddPicker}>
               Add to channel
-            </garden-button>
+            </button>
             ${this.sourceChannel
               ? html`
-                  <garden-button variant="ghost" size="sm" @click=${this._openMovePicker}>
+                  <button class="action" @click=${this._openMovePicker}>
                     Move to channel
-                  </garden-button>
+                  </button>
                 `
               : nothing}
-            <garden-button variant="ghost" size="sm" @click=${this._openDeleteConfirm}>
+            <button class="action" @click=${this._openDeleteConfirm}>
               Delete block
-            </garden-button>
+            </button>
           </div>
           ${this._actionError
             ? html`<div class="action-error">${this._actionError}</div>`

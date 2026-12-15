@@ -57,8 +57,10 @@ export class GardenConfirmModal extends GardenElement {
       }
 
       .title {
-        font-size: var(--garden-text-lg);
-        font-weight: 700;
+        /* Lowercase by style, so the words keep their case for a reader */
+        text-transform: lowercase;
+        font-size: var(--garden-text-base);
+        font-weight: 500;
         margin: 0;
       }
 
@@ -93,7 +95,7 @@ export class GardenConfirmModal extends GardenElement {
 
       /* Item name highlight */
       .item-name {
-        font-weight: 700;
+        font-weight: 500;
         color: var(--garden-fg);
       }
 
@@ -103,28 +105,7 @@ export class GardenConfirmModal extends GardenElement {
         justify-content: flex-end;
         gap: var(--garden-space-2);
         padding-top: var(--garden-space-3);
-        border-top: 1px solid var(--garden-fg-muted);
-      }
-
-      /* Danger button styling */
-      .danger-button {
-        background: var(--garden-fg);
-        color: var(--garden-bg);
-        border: 1px solid var(--garden-line);
-        padding: var(--garden-space-2) var(--garden-space-3);
-        font-family: var(--garden-font-ui);
-        font-size: var(--garden-text-sm);
-        cursor: pointer;
-        transition: all var(--garden-duration-fast) var(--garden-ease-out);
-      }
-
-      .danger-button:hover {
-        background-color: var(--garden-bg-selected);
-      }
-
-      .danger-button:focus-visible {
-        outline: var(--garden-focus-ring);
-        outline-offset: 2px;
+        border-top: 1px solid var(--garden-line);
       }
 
       /* Hidden state */
@@ -243,12 +224,13 @@ export class GardenConfirmModal extends GardenElement {
           >
             ${this.cancelText}
           </garden-button>
-          <button
-            class="danger-button"
+          <garden-button
+            variant="solid"
+            size="sm"
             @click=${this._confirm}
           >
             ${this.confirmText}
-          </button>
+          </garden-button>
         </footer>
       </div>
     `;

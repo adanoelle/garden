@@ -31,8 +31,7 @@ export class GardenNotesSection extends GardenElement {
       /* Divider line above notes */
       .divider {
         height: 1px;
-        background-color: var(--garden-fg-muted);
-        opacity: 0.5;
+        background-color: var(--garden-line);
         margin-bottom: var(--garden-space-2);
       }
 
@@ -41,8 +40,7 @@ export class GardenNotesSection extends GardenElement {
         color: var(--garden-fg-muted);
         font-size: var(--garden-text-sm);
         font-weight: 400;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
+        text-transform: lowercase;
         margin: 0;
       }
 

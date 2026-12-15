@@ -80,18 +80,22 @@ export class GardenImportModal extends GardenElement {
         justify-content: space-between;
         align-items: center;
         padding-bottom: var(--garden-space-3);
-        border-bottom: 1px solid var(--garden-fg-muted);
+        border-bottom: 1px solid var(--garden-line);
       }
 
       .title {
-        font-size: var(--garden-text-lg);
-        font-weight: 400;
+        /* Lowercase by style, so the words keep their case for a reader */
+        text-transform: lowercase;
+        font-size: var(--garden-text-base);
+        font-weight: 500;
         margin: 0;
       }
 
       .channel-name {
+        /* A name someone gave: it keeps its case in a lowercase title */
+        text-transform: none;
         color: var(--garden-fg);
-        font-weight: 700;
+        font-weight: 500;
       }
 
       /* Close button */
@@ -153,7 +157,7 @@ export class GardenImportModal extends GardenElement {
         font-size: var(--garden-text-xs);
         color: var(--garden-fg-muted);
         padding: var(--garden-space-1) var(--garden-space-2);
-        border: 1px solid var(--garden-fg-muted);
+        border: 1px solid var(--garden-line);
         display: inline-block;
         align-self: flex-start;
       }
@@ -180,7 +184,7 @@ export class GardenImportModal extends GardenElement {
         flex: 0 0 200px;
         min-height: 150px;
         max-height: 250px;
-        border: 1px solid var(--garden-fg-muted);
+        border: 1px solid var(--garden-line);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -200,7 +204,7 @@ export class GardenImportModal extends GardenElement {
         max-height: 150px;
         overflow-y: auto;
         padding: var(--garden-space-2);
-        border: 1px solid var(--garden-fg-muted);
+        border: 1px solid var(--garden-line);
         font-family: var(--garden-font-ui);
         font-size: var(--garden-text-sm);
         white-space: pre-wrap;
@@ -225,7 +229,7 @@ export class GardenImportModal extends GardenElement {
         flex-direction: column;
         gap: var(--garden-space-2);
         padding: var(--garden-space-3);
-        border: 1px solid var(--garden-fg-muted);
+        border: 1px solid var(--garden-line);
         background: var(--garden-bg-subtle, var(--garden-skimming));
       }
 
@@ -296,7 +300,7 @@ export class GardenImportModal extends GardenElement {
         justify-content: flex-end;
         gap: var(--garden-space-3);
         padding-top: var(--garden-space-4);
-        border-top: 1px solid var(--garden-fg-muted);
+        border-top: 1px solid var(--garden-line);
       }
 
       .error-message {

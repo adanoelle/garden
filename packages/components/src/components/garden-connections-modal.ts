@@ -76,7 +76,7 @@ export class GardenConnectionsModal extends GardenElement {
         width: min(400px, calc(100vw - var(--garden-space-8)));
         max-height: calc(100vh - var(--garden-space-16));
         background: var(--garden-bg);
-        border: var(--garden-border-width) solid var(--garden-fg);
+        border: var(--garden-border-width) solid var(--garden-line);
         display: flex;
         flex-direction: column;
         overflow: hidden;
@@ -99,16 +99,21 @@ export class GardenConnectionsModal extends GardenElement {
         align-items: center;
         justify-content: space-between;
         padding: var(--garden-space-3) var(--garden-space-4);
-        border-bottom: var(--garden-border-width) solid var(--garden-fg);
+        border-bottom: var(--garden-border-width) solid var(--garden-line);
       }
 
       .title {
-        font-size: var(--garden-text-sm);
+        /* Lowercase by style, so the words keep their case for a reader */
+        text-transform: lowercase;
+        font-weight: 500;
+        font-size: var(--garden-text-base);
         color: var(--garden-fg);
       }
 
       .title .block-name {
-        font-weight: 700;
+        /* A name someone gave: it keeps its case in a lowercase title */
+        text-transform: none;
+        font-weight: 500;
       }
 
       .title .count {
@@ -212,7 +217,7 @@ export class GardenConnectionsModal extends GardenElement {
       /* Footer with add action */
       .footer {
         padding: var(--garden-space-3) var(--garden-space-4);
-        border-top: var(--garden-border-width) solid var(--garden-fg-muted);
+        border-top: var(--garden-border-width) solid var(--garden-line);
       }
 
       .add-connection {
@@ -238,7 +243,7 @@ export class GardenConnectionsModal extends GardenElement {
       .confirm-disconnect {
         padding: var(--garden-space-3) var(--garden-space-4);
         background: var(--garden-bg-subtle);
-        border-top: 1px solid var(--garden-fg-muted);
+        border-top: 1px solid var(--garden-line);
       }
 
       .confirm-message {
@@ -248,7 +253,7 @@ export class GardenConnectionsModal extends GardenElement {
 
       .confirm-message .warning {
         color: var(--garden-fg);
-        font-weight: 700;
+        font-weight: 500;
       }
 
       .confirm-actions {
