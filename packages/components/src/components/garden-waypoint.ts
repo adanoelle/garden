@@ -2,6 +2,7 @@ import { html, css, CSSResultGroup, nothing, PropertyValues } from 'lit';
 import { customElement, property, state, query } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { GardenElement } from '../GardenElement.js';
+import { formatDay } from '@garden/types';
 
 /**
  * Navigation history item.
@@ -579,7 +580,7 @@ export class GardenWaypoint extends GardenElement {
     if (diffHours < 24) return `${diffHours}h ago`;
     if (diffDays === 1) return 'yesterday';
     if (diffDays < 7) return `${diffDays}d ago`;
-    return date.toLocaleDateString();
+    return formatDay(date);
   }
 
   private _highlightMatch(text: string, query: string): unknown {

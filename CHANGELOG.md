@@ -69,6 +69,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The delete button in a confirm dialog kept its text readable on hover; it
   had turned the colour of its background.
 - The way back from a block's page works from the keyboard.
+- A block is called the same thing in the grid, the index, the drawer and on
+  its own page, and a text block with nothing in it is headed "Text" rather
+  than left without a title.
+- The "also in" line no longer goes stale after the open block is added to a
+  channel, and is not looked up for every row stepped through.
+- A window control that fails says so. The header no longer drags or
+  maximises a fullscreen window.
 
 ## [0.1.0] - 2026-01-23
 

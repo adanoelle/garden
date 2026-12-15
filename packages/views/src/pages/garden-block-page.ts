@@ -3,7 +3,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { GardenView } from '../GardenView.js';
 import type { Block, Channel } from '@garden/types';
-import { garden, getMediaAssetUrl, isTauri } from '@garden/types';
+import { garden, getMediaAssetUrl, isTauri, blockDisplayName } from '@garden/types';
 import { emptyMetadataValues } from '@garden/components';
 import type { MetadataValues, ContextMenuItem, PickableChannel } from '@garden/components';
 import { listAllChannels, errorText } from '../lib/sorting.js';
@@ -120,6 +120,7 @@ export class GardenBlockPage extends GardenView {
 
       /* Archive info on the right - aligned to top */
       .info-column {
+        --garden-info-label-width: 5rem;
         flex-shrink: 0;
         width: auto;
         min-width: 180px;
@@ -134,9 +135,10 @@ export class GardenBlockPage extends GardenView {
         align-items: flex-start;
         margin-top: var(--garden-space-4);
         padding-top: var(--garden-space-3);
-        /* The info list's label column (80px) and its gap, less the
-           button's own padding, so the words line up with the values */
-        margin-left: calc(80px + var(--garden-space-3) - var(--garden-space-2));
+        /* The info list's label column and its gap, less the button's own
+           padding, so the words line up with the values. The width is the
+           property the info list reads, set on the column below. */
+        margin-left: calc(var(--garden-info-label-width) + var(--garden-space-3) - var(--garden-space-2));
       }
 
       .action {
@@ -903,25 +905,6 @@ export class GardenBlockPage extends GardenView {
     }));
   }
 
-  /** The block's name as the page shows it: what it was called, or what it is. */
-  private _blockTitle(block: Block): string {
-    const content = block.content;
-    switch (content.type) {
-      case 'text':
-        return content.body.length > 60 ? `${content.body.slice(0, 60)}…` : content.body;
-      case 'link':
-        return content.title || block.source_title || 'Link';
-      case 'image':
-        return content.alt_text || block.source_title || 'Image';
-      case 'video':
-        return content.alt_text || block.source_title || 'Video';
-      case 'audio':
-        return content.title || content.artist || block.source_title || 'Audio';
-      default:
-        return 'Block';
-    }
-  }
-
   override render() {
     if (!this.block) {
       return html`<div class="error">Block not found</div>`;
@@ -938,7 +921,7 @@ export class GardenBlockPage extends GardenView {
             <button class="breadcrumb-link" @click=${this._handleNavigateToChannel}>${this.sourceChannel.title}</button>
           ` : null}
         </nav>
-        <h1 class="title">${this._blockTitle(block)}</h1>
+        <h1 class="title">${blockDisplayName(block)}</h1>
       </div>
 
       <div class="main-content">

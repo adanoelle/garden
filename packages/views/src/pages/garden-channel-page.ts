@@ -1,7 +1,13 @@
 import { html, css, CSSResultGroup, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { GardenView } from '../GardenView.js';
-import { garden, GardenError, getMediaAssetUrlSync } from '@garden/types';
+import {
+  garden,
+  GardenError,
+  getMediaAssetUrlSync,
+  blockDisplayName,
+  formatDay,
+} from '@garden/types';
 import type {
   Channel,
   Block,
@@ -36,6 +42,9 @@ import '@garden/components';
 type ChannelView = 'grid' | 'index';
 
 const VIEW_KEY = 'garden.channel-view';
+
+/** How long an opened block must stay open before its other channels are read. */
+const ALSO_IN_DELAY_MS = 150;
 
 /** The layout last chosen, remembered between visits. */
 function readView(): ChannelView {
@@ -499,12 +508,29 @@ export class GardenChannelPage extends GardenView {
       .also-in {
         display: flex;
         flex-wrap: wrap;
-        gap: var(--garden-space-1) var(--garden-space-4);
+        gap: var(--garden-space-1) var(--garden-space-2);
+      }
+
+      /* Padded so the hover fill has room, and pulled left by the same
+         amount so the first name still sits on the values' edge */
+      .also-in {
+        margin-left: calc(-1 * var(--garden-space-2));
       }
 
       .also-in .text-button {
         color: var(--garden-fg);
         text-align: left;
+        padding: 0 var(--garden-space-2);
+      }
+
+      .also-in .text-button:hover {
+        background: var(--garden-bg-hover);
+        text-decoration: none;
+      }
+
+      .also-in .text-button:active {
+        color: var(--garden-bg);
+        background: var(--garden-fg);
       }
 
       .drawer-actions {
@@ -643,6 +669,9 @@ export class GardenChannelPage extends GardenView {
   override disconnectedCallback() {
     super.disconnectedCallback();
     window.removeEventListener('keydown', this._keydownHandler);
+    if (this._alsoInTimer !== null) clearTimeout(this._alsoInTimer);
+    this._alsoInTimer = null;
+    this._alsoInAsk++;
   }
 
   private _handleGlobalKeydown(e: KeyboardEvent) {
@@ -811,26 +840,6 @@ export class GardenChannelPage extends GardenView {
     }
   };
 
-  private _getBlockDisplayName(block: Block): string {
-    const content = block.content;
-    if (content.type === 'text') {
-      return content.body.slice(0, 30) + (content.body.length > 30 ? '...' : '');
-    }
-    if (content.type === 'link') {
-      return content.title || new URL(content.url).hostname;
-    }
-    if (content.type === 'image') {
-      return content.alt_text || block.source_title || 'Image';
-    }
-    if (content.type === 'video') {
-      return content.alt_text || block.source_title || 'Video';
-    }
-    if (content.type === 'audio') {
-      return content.title || content.artist || block.source_title || 'Audio';
-    }
-    return 'Block';
-  }
-
   /**
    * The blocks in the order they are shown, newest first. A block in a
    * channel carries its number there, counted from the first one added.
@@ -884,27 +893,47 @@ export class GardenChannelPage extends GardenView {
     }
   }
 
-  private async _loadAlsoIn() {
+  /** Counts lookups, so only the answer to the newest one is kept. */
+  private _alsoInAsk = 0;
+
+  private _alsoInTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /**
+   * Read the open block's other channels. The lookup waits a moment, so
+   * stepping through the list with the arrow keys asks once, for the block
+   * the reader stops on.
+   */
+  private _loadAlsoIn() {
+    const ask = ++this._alsoInAsk;
+    if (this._alsoInTimer !== null) clearTimeout(this._alsoInTimer);
+    this._alsoInTimer = null;
+
     const blockId = this._openId;
-    if (!blockId) {
+    // A block in Unsorted is in no channel: there is nothing to ask.
+    if (!blockId || this.unsorted) {
       this._alsoIn = null;
       return;
     }
     if (this._alsoIn?.blockId !== blockId) this._alsoIn = null;
-    try {
-      const all = await garden.connections.getChannelsForBlock(blockId);
-      // The answer may arrive after another block has been opened.
-      if (this._openId !== blockId) return;
-      this._alsoIn = { blockId, channels: all.filter((c) => c.id !== this.channel?.id) };
-    } catch {
-      // The line is a convenience: without it the drawer is still whole.
-      if (this._openId === blockId) this._alsoIn = null;
-    }
+
+    this._alsoInTimer = setTimeout(async () => {
+      this._alsoInTimer = null;
+      try {
+        const all = await garden.connections.getChannelsForBlock(blockId);
+        // A newer lookup has begun, for this block or another: drop this one.
+        if (ask !== this._alsoInAsk) return;
+        this._alsoIn = { blockId, channels: all.filter((c) => c.id !== this.channel?.id) };
+      } catch {
+        // The line is a convenience: without it the drawer is still whole.
+        if (ask === this._alsoInAsk) this._alsoIn = null;
+      }
+    }, ALSO_IN_DELAY_MS);
   }
 
-  private _goToChannel(channelId: string) {
-    this.emit('navigate-channel', { channelId });
-  }
+  private _goToChannel = (e: Event) => {
+    const channelId = (e.currentTarget as HTMLElement).dataset.channel;
+    if (channelId) this.emit('navigate-channel', { channelId });
+  };
 
   private _closeDrawer = () => {
     this._openId = null;
@@ -958,7 +987,7 @@ export class GardenChannelPage extends GardenView {
     // The open block's other channels are read when it opens, and again when
     // the blocks change, since adding or moving it changes the answer.
     if (changedProperties.has('_openId') || changedProperties.has('blocks')) {
-      void this._loadAlsoIn();
+      this._loadAlsoIn();
     }
     if (changedProperties.has('unsorted') && changedProperties.get('unsorted') !== undefined) {
       this._stopSelecting();
@@ -1102,19 +1131,11 @@ export class GardenChannelPage extends GardenView {
   /** Where a block came from, for the line under its title. */
   private _sourceLine(block: Block): string {
     const parts: string[] = [];
-    const named = this._getBlockDisplayName(block) === block.source_title;
+    const named = blockDisplayName(block) === block.source_title;
     if (block.source_title && !named) parts.push(block.source_title);
     if (block.source_page) parts.push(`p. ${block.source_page}`);
     if (block.source_place) parts.push(block.source_place);
-    return parts.length > 0 ? parts.join(' · ') : this.formatDate(block.created_at);
-  }
-
-  /** A date as year-month-day, in local time: the one form used on this page. */
-  private formatDate(dateStr: string): string {
-    const d = new Date(dateStr);
-    if (Number.isNaN(d.getTime())) return dateStr.slice(0, 10);
-    const two = (n: number) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+    return parts.length > 0 ? parts.join(' · ') : formatDay(block.created_at);
   }
 
   private getMediaUrl(filePath: string): string | null {
@@ -1246,8 +1267,8 @@ export class GardenChannelPage extends GardenView {
                   >
                     <span class="dim">${num === null ? '' : String(num).padStart(2, '0')}</span>
                     <span class="dim">${this._kind(block)}</span>
-                    <span class="dim">${this.formatDate(block.created_at)}</span>
-                    <span>${this._getBlockDisplayName(block)}</span>
+                    <span class="dim">${formatDay(block.created_at)}</span>
+                    <span>${blockDisplayName(block)}</span>
                     ${this._cell(block.source_title)} ${this._cell(block.source_page)}
                     ${this._cell(block.source_place)}
                     <span class="mark" aria-hidden="true">${picked ? '×' : ''}</span>
@@ -1277,16 +1298,16 @@ export class GardenChannelPage extends GardenView {
       ['page', block.source_page, true],
       ['found at', block.source_place],
       ['link', block.source_url ?? (content.type === 'link' ? content.url : null)],
-      ['added', this.formatDate(block.created_at), true],
+      ['added', formatDay(block.created_at), true],
     ];
     const alsoIn = this._alsoIn?.blockId === block.id ? this._alsoIn.channels : [];
     return html`
-      <section class="drawer" aria-label=${this._getBlockDisplayName(block)}>
+      <section class="drawer" aria-label=${blockDisplayName(block)}>
         ${content.type === 'text'
           ? nothing
           : html`<div class="drawer-media"><div class="cell">${this.renderBlockCard(block)}</div></div>`}
         <div class="drawer-body">
-          <h2 class="drawer-title">${this._getBlockDisplayName(block)}</h2>
+          <h2 class="drawer-title">${blockDisplayName(block)}</h2>
           ${content.type === 'text' ? html`<p class="drawer-notes">${content.body}</p>` : nothing}
           ${block.notes ? html`<p class="drawer-notes">${block.notes}</p>` : nothing}
           <dl class="facts">
@@ -1302,7 +1323,7 @@ export class GardenChannelPage extends GardenView {
                   <dd class="also-in">
                     ${alsoIn.map(
                       (c) => html`
-                        <button class="text-button" @click=${() => this._goToChannel(c.id)}>
+                        <button class="text-button" data-channel=${c.id} @click=${this._goToChannel}>
                           ${c.title}
                         </button>
                       `
@@ -1492,7 +1513,7 @@ export class GardenChannelPage extends GardenView {
                         ${num === null
                           ? nothing
                           : html`<span class="caption-num">${String(num).padStart(2, '0')}</span>`}
-                        <span class="caption-title">${this._getBlockDisplayName(block)}</span>
+                        <span class="caption-title">${blockDisplayName(block)}</span>
                       </div>
                       <div class="caption-source-row ${num === null ? '' : 'numbered'}">
                         <span class="caption-source">${this._sourceLine(block)}</span>
@@ -1560,7 +1581,7 @@ export class GardenChannelPage extends GardenView {
         ?open=${this._removeConfirmOpen}
         modalTitle="Remove Block"
         message="Remove this block from the channel? If it is in no other channel, it goes to Unsorted. "
-        .itemName=${this._blockToRemove ? this._getBlockDisplayName(this._blockToRemove) : ''}
+        .itemName=${this._blockToRemove ? blockDisplayName(this._blockToRemove) : ''}
         confirmText="Remove"
         @garden:confirm=${this._handleRemoveConfirm}
         @garden:cancel=${this._closeRemoveConfirm}

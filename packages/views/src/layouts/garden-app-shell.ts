@@ -3,10 +3,12 @@ import { customElement, state } from 'lit/decorators.js';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { GardenView } from '../GardenView.js';
 import { setGround, storedGround, type Ground } from '../lib/ground.js';
+import { errorText } from '../lib/sorting.js';
 import {
   garden,
   GardenError,
   needsWindowControls,
+  isFullscreen,
   minimizeWindow,
   toggleMaximizeWindow,
   closeWindow,
@@ -69,6 +71,13 @@ export class GardenAppShell extends GardenView {
         gap: var(--garden-space-2) var(--garden-space-6);
         padding: var(--garden-space-2) var(--garden-space-5);
         border-bottom: 1px solid var(--garden-line);
+      }
+
+      /* Where the header stands in for a title bar, dragging it moves the
+         window and must not select its words. */
+      header.draggable {
+        user-select: none;
+        -webkit-user-select: none;
       }
 
       .logo {
@@ -299,11 +308,34 @@ export class GardenAppShell extends GardenView {
   @state()
   private windowControls = false;
 
-  private handleMinimize = () => void minimizeWindow();
+  /**
+   * Whether the window is fullscreen. Kept up to date as the window changes
+   * size, so a press on the header can be judged without waiting.
+   */
+  private fullscreen = false;
 
-  private handleMaximize = () => void toggleMaximizeWindow();
+  private handleWindowResize = () => {
+    void isFullscreen()
+      .then((fullscreen) => {
+        this.fullscreen = fullscreen;
+      })
+      .catch(() => {
+        this.fullscreen = false;
+      });
+  };
 
-  private handleClose = () => void closeWindow();
+  /** Run a window action, and say so if the window refuses it. */
+  private windowAction(what: string, action: () => Promise<void>) {
+    action().catch((e: unknown) => {
+      this.error = `Could not ${what} the window: ${errorText(e)}`;
+    });
+  }
+
+  private handleMinimize = () => this.windowAction('minimise', minimizeWindow);
+
+  private handleMaximize = () => this.windowAction('maximise', toggleMaximizeWindow);
+
+  private handleClose = () => this.windowAction('close', closeWindow);
 
   /**
    * The empty part of the header stands in for a title bar: a press drags the
@@ -312,12 +344,15 @@ export class GardenAppShell extends GardenView {
    * which element inside this shadow root was pressed.
    */
   private handleHeaderMouseDown = (e: MouseEvent) => {
-    if (!this.windowControls || e.button !== 0) return;
+    // A fullscreen window is neither dragged nor maximised.
+    if (!this.windowControls || this.fullscreen || e.button !== 0) return;
     const pressed = e.composedPath()[0];
     if (pressed instanceof Element && pressed.closest('button, a, input, select, textarea')) return;
-    e.preventDefault();
-    if (e.detail === 2) void toggleMaximizeWindow();
-    else void startWindowDrag();
+    // The press is left to do what a press does (a focused field elsewhere
+    // still loses focus); the header's text is kept from being selected by
+    // the drag in CSS.
+    if (e.detail === 2) this.windowAction('maximise', toggleMaximizeWindow);
+    else this.windowAction('move', startWindowDrag);
   };
 
   private chooseToned = () => this.chooseGround('toned');
@@ -333,12 +368,15 @@ export class GardenAppShell extends GardenView {
     void needsWindowControls().then((needed) => {
       this.windowControls = needed;
     });
+    window.addEventListener('resize', this.handleWindowResize);
+    this.handleWindowResize();
   }
 
   override disconnectedCallback() {
     super.disconnectedCallback();
     this.removeEventListener('garden:navigate', this.handleNavigate as EventListener);
     this.removeEventListener('garden:navigate-back', this.handleNavigateBack);
+    window.removeEventListener('resize', this.handleWindowResize);
     this.unlistenInbox?.();
     this.unlistenInbox = null;
   }
@@ -609,7 +647,10 @@ export class GardenAppShell extends GardenView {
 
     return html`
       <div class="frame">
-        <header @mousedown=${this.handleHeaderMouseDown}>
+        <header
+          class=${this.windowControls ? 'draggable' : ''}
+          @mousedown=${this.handleHeaderMouseDown}
+        >
           <span class="logo">garden</span>
           <nav aria-label="Sections">
             <button

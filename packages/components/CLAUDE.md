@@ -54,7 +54,7 @@ Inter (`--garden-font-ui`) for titles, labels and prose. Mono
 (`--garden-font-mono`) for numbers, counts, dates, times and source lines,
 and for code. Inter is bundled in `src/styles/fonts`. Hierarchy via:
 - Size: `--garden-text-xs` through `--garden-text-3xl`
-- Weight: 400 (normal) vs 700 (bold) sparingly
+- Weight: 400 (normal) and 500 for titles and emphasis. No bold (700).
 - Spacing: generous line-height (`--garden-leading-normal: 1.5`)
 
 ## Technical Stack

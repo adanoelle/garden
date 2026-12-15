@@ -106,6 +106,15 @@ dev:
 
 # Rust development (watch + check)
 dev-rust:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # cargo-watch is in the Linux dev shell only; it does not build on macOS
+    # in the pinned package set.
+    if ! cargo watch --version >/dev/null 2>&1; then
+        echo "cargo-watch is not installed. Install it with 'cargo install cargo-watch'," >&2
+        echo "or run 'cargo check && cargo clippy' by hand." >&2
+        exit 1
+    fi
     cargo watch -x check -x clippy
 
 # TypeScript development (all packages via turbo)
