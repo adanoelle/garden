@@ -5,10 +5,8 @@
 
 use std::path::{Path, PathBuf};
 
-use image::GenericImageView;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
-use tokio::io::AsyncWriteExt;
 use tracing::{error, info, instrument};
 use uuid::Uuid;
 
@@ -288,9 +286,12 @@ impl MediaService {
         }
 
         // Download and write file
+        // Written in one call that returns once the bytes are in the file.
+        // Writing through an open handle left them in its buffer, so the
+        // image was measured before it was all there and came out with no
+        // size.
         let bytes = response.bytes().await?;
-        let mut file = tokio::fs::File::create(&full_path).await?;
-        file.write_all(&bytes).await?;
+        tokio::fs::write(&full_path, &bytes).await?;
 
         info!(path = %relative_path, "Media file saved");
 
@@ -422,11 +423,13 @@ impl MediaService {
 
 /// Extract image dimensions from a file.
 fn extract_image_dimensions(path: &Path) -> Option<(Option<u32>, Option<u32>)> {
-    match image::open(path) {
-        Ok(img) => {
-            let (width, height) = img.dimensions();
-            Some((Some(width), Some(height)))
-        }
+    // The header says how large the image is; the pixels are not decoded.
+    let size = image::ImageReader::open(path)
+        .and_then(|reader| reader.with_guessed_format())
+        .map_err(image::ImageError::IoError)
+        .and_then(|reader| reader.into_dimensions());
+    match size {
+        Ok((width, height)) => Some((Some(width), Some(height))),
         Err(e) => {
             error!(error = %e, "Failed to read image dimensions");
             None
@@ -461,6 +464,24 @@ fn get_extension_for_mime(mime: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn image_dimensions_are_read_from_the_file() {
+        let path = std::env::temp_dir().join(format!("garden-dims-{}.png", Uuid::new_v4()));
+        image::RgbImage::new(7, 3).save(&path).unwrap();
+        let size = extract_image_dimensions(&path);
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(size, Some((Some(7), Some(3))));
+    }
+
+    #[test]
+    fn a_file_that_is_not_an_image_has_no_dimensions() {
+        let path = std::env::temp_dir().join(format!("garden-dims-{}.png", Uuid::new_v4()));
+        std::fs::write(&path, b"not an image").unwrap();
+        let size = extract_image_dimensions(&path);
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(size, None);
+    }
 
     #[test]
     fn test_media_type_from_mime() {
