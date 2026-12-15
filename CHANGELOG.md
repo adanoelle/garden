@@ -76,6 +76,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- An image added from a web address records its pixel size. The file was
+  being measured before it had been written out in full, so the size came
+  out empty.
 - Disabled buttons, inputs, checkboxes, radios and menu items take a disabled text colour in place of fading, and playback bars stop animating when the system asks for reduced motion.
 - Saving metadata on an image or video block no longer drops fields from
   its content.
