@@ -20,6 +20,7 @@ garden/
 │   ├── garden-core/             # Domain hexagon
 │   ├── garden-db/               # Storage adapters
 │   ├── garden-tauri/            # Tauri IPC adapter
+│   ├── garden-cli/              # Command-line adapter (the `garden` binary)
 │   └── garden-server/           # REST API server
 │
 ├── apps/                        # TypeScript applications
@@ -225,4 +226,5 @@ channelPage.addEventListener("garden:create-block", async (e) => {
 ## Further Reading
 
 - [ADR-001: Hexagonal Architecture](./adr/001-hexagonal-architecture.md)
+- [ADR-003: A Command-Line Tool Beside the App](./adr/003-command-line-tool.md)
 - [@garden/components README](../packages/components/README.md)

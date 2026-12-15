@@ -12,6 +12,7 @@ An ADR is a document that captures an important architectural decision made alon
 |-----|-------|--------|
 | [001](001-hexagonal-architecture.md) | Hexagonal Architecture | Accepted |
 | [002](002-field-update-pattern.md) | FieldUpdate Pattern for Partial Updates | Accepted |
+| [003](003-command-line-tool.md) | A Command-Line Tool Beside the App | Accepted |
 
 ## Creating a New ADR
 

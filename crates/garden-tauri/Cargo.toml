@@ -17,6 +17,9 @@ tauri = { workspace = true, features = ["wry"] }
 # Async runtime
 tokio.workspace = true
 
+# Dates (for the daily snapshot's name)
+chrono.workspace = true
+
 # Serialization
 serde.workspace = true
 serde_json.workspace = true

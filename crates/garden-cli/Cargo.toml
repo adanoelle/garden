@@ -1,0 +1,16 @@
+[package]
+name = "garden-cli"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "Garden from the command line: work on an archive without the app open"
+
+[[bin]]
+name = "garden"
+path = "src/main.rs"
+
+[dependencies]
+garden-db = { path = "../garden-db", features = ["sqlite"] }
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+chrono.workspace = true
