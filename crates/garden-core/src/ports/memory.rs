@@ -204,6 +204,21 @@ impl BlockRepository for InMemoryBlockRepository {
         Ok(())
     }
 
+    async fn update_batch(&self, updated: &[Block]) -> RepoResult<()> {
+        let mut blocks = self
+            .blocks
+            .write()
+            .map_err(|_| RepoError::Database("lock poisoned".into()))?;
+        // Look before changing anything, so that it is all or none.
+        if updated.iter().any(|b| !blocks.contains_key(&b.id)) {
+            return Err(RepoError::NotFound);
+        }
+        for block in updated {
+            blocks.insert(block.id.clone(), block.clone());
+        }
+        Ok(())
+    }
+
     async fn delete(&self, id: &BlockId) -> RepoResult<()> {
         let mut blocks = self
             .blocks
@@ -211,6 +226,20 @@ impl BlockRepository for InMemoryBlockRepository {
             .map_err(|_| RepoError::Database("lock poisoned".into()))?;
         if blocks.remove(id).is_none() {
             return Err(RepoError::NotFound);
+        }
+        Ok(())
+    }
+
+    async fn delete_batch(&self, ids: &[BlockId]) -> RepoResult<()> {
+        let mut blocks = self
+            .blocks
+            .write()
+            .map_err(|_| RepoError::Database("lock poisoned".into()))?;
+        if ids.iter().any(|id| !blocks.contains_key(id)) {
+            return Err(RepoError::NotFound);
+        }
+        for id in ids {
+            blocks.remove(id);
         }
         Ok(())
     }
@@ -360,6 +389,44 @@ impl ConnectionRepository for InMemoryConnectionRepository {
                 *position,
             ));
         }
+        Ok(())
+    }
+
+    async fn apply_connections(
+        &self,
+        connect: &[(BlockId, ChannelId, i32)],
+        disconnect: &[(BlockId, ChannelId)],
+    ) -> RepoResult<()> {
+        let mut connections = self
+            .connections
+            .write()
+            .map_err(|_| RepoError::Database("lock poisoned".into()))?;
+
+        // Look before changing anything, so that it is all or none.
+        let has = |list: &[Connection], block: &BlockId, channel: &ChannelId| {
+            list.iter()
+                .any(|c| &c.block_id == block && &c.channel_id == channel)
+        };
+        if connect.iter().any(|(b, ch, _)| has(&connections, b, ch)) {
+            return Err(RepoError::Duplicate);
+        }
+        if disconnect.iter().any(|(b, ch)| !has(&connections, b, ch)) {
+            return Err(RepoError::NotFound);
+        }
+
+        for (block_id, channel_id, position) in connect {
+            connections.push(Connection {
+                block_id: block_id.clone(),
+                channel_id: channel_id.clone(),
+                position: *position,
+                connected_at: chrono::Utc::now(),
+            });
+        }
+        connections.retain(|c| {
+            !disconnect
+                .iter()
+                .any(|(b, ch)| &c.block_id == b && &c.channel_id == ch)
+        });
         Ok(())
     }
 

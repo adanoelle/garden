@@ -97,6 +97,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   channel, and is not looked up for every row stepped through.
 - A window control that fails says so. The header no longer drags or
   maximises a fullscreen window.
+- Moving blocks, deleting several and setting a source on several are each
+  stored as one change. A failure partway used to leave some blocks done
+  and others not; a move could leave a block in both channels.
 
 ## [0.1.0] - 2026-01-23
 

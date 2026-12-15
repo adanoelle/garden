@@ -294,6 +294,107 @@ async fn block_stamps_carry_dates_for_all_blocks_or_one_channel() {
 }
 
 #[tokio::test]
+async fn a_batch_delete_with_an_unknown_block_deletes_nothing() {
+    let db = setup_db().await;
+    let blocks = db.block_repository();
+
+    let first = Block::text("First");
+    let second = Block::text("Second");
+    blocks.create(&first).await.expect("Failed to create");
+    blocks.create(&second).await.expect("Failed to create");
+
+    let unknown = Block::text("Never stored");
+    let result = blocks
+        .delete_batch(&[first.id.clone(), unknown.id.clone(), second.id.clone()])
+        .await;
+    assert!(result.is_err());
+    assert!(blocks.get(&first.id).await.expect("get").is_some());
+    assert!(blocks.get(&second.id).await.expect("get").is_some());
+
+    blocks
+        .delete_batch(&[first.id.clone(), second.id.clone()])
+        .await
+        .expect("Failed to delete");
+    assert!(blocks.get(&first.id).await.expect("get").is_none());
+    assert!(blocks.get(&second.id).await.expect("get").is_none());
+}
+
+#[tokio::test]
+async fn a_batch_update_with_an_unknown_block_changes_nothing() {
+    let db = setup_db().await;
+    let blocks = db.block_repository();
+
+    let mut first = Block::text("First");
+    blocks.create(&first).await.expect("Failed to create");
+    first.creator = Some("Anon.".to_string());
+
+    let mut unknown = Block::text("Never stored");
+    unknown.creator = Some("Anon.".to_string());
+
+    let result = blocks.update_batch(&[first.clone(), unknown]).await;
+    assert!(result.is_err());
+    let stored = blocks.get(&first.id).await.expect("get").expect("block");
+    assert_eq!(stored.creator, None);
+
+    blocks
+        .update_batch(&[first.clone()])
+        .await
+        .expect("Failed to update");
+    let stored = blocks.get(&first.id).await.expect("get").expect("block");
+    assert_eq!(stored.creator, Some("Anon.".to_string()));
+}
+
+#[tokio::test]
+async fn a_move_that_fails_leaves_the_block_where_it_was() {
+    let db = setup_db().await;
+    let blocks = db.block_repository();
+    let channels = db.channel_repository();
+    let connections = db.connection_repository();
+
+    let block = Block::text("A plate");
+    blocks.create(&block).await.expect("Failed to create");
+    let from = Channel::new("From");
+    let to = Channel::new("To");
+    channels.create(&from).await.expect("Failed to create");
+    channels.create(&to).await.expect("Failed to create");
+    connections
+        .connect(&block.id, &from.id, 0)
+        .await
+        .expect("Failed to connect");
+
+    // The second half cannot be done: the stray block is in no channel.
+    let stray = Block::text("Stray");
+    blocks.create(&stray).await.expect("Failed to create");
+    let result = connections
+        .apply_connections(
+            &[(block.id.clone(), to.id.clone(), 0)],
+            &[
+                (block.id.clone(), from.id.clone()),
+                (stray.id.clone(), from.id.clone()),
+            ],
+        )
+        .await;
+    assert!(result.is_err());
+    let in_from = connections.get_connection(&block.id, &from.id).await;
+    let in_to = connections.get_connection(&block.id, &to.id).await;
+    assert!(in_from.expect("get").is_some(), "still in the old channel");
+    assert!(in_to.expect("get").is_none(), "not in the new one");
+
+    // The whole move, done as one change.
+    connections
+        .apply_connections(
+            &[(block.id.clone(), to.id.clone(), 0)],
+            &[(block.id.clone(), from.id.clone())],
+        )
+        .await
+        .expect("Failed to move");
+    let in_from = connections.get_connection(&block.id, &from.id).await;
+    let in_to = connections.get_connection(&block.id, &to.id).await;
+    assert!(in_from.expect("get").is_none());
+    assert!(in_to.expect("get").is_some());
+}
+
+#[tokio::test]
 async fn block_title_round_trip() {
     let db = setup_db().await;
     let blocks = db.block_repository();

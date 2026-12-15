@@ -86,6 +86,53 @@ impl ConnectionRepository for SqliteConnectionRepository {
         Ok(())
     }
 
+    #[instrument(skip(self, connect, disconnect), fields(connect = connect.len(), disconnect = disconnect.len()))]
+    async fn apply_connections(
+        &self,
+        connect: &[(BlockId, ChannelId, i32)],
+        disconnect: &[(BlockId, ChannelId)],
+    ) -> RepoResult<()> {
+        // One transaction: leaving early drops it, which undoes the rest.
+        let mut tx = self
+            .pool
+            .begin()
+            .await
+            .map_err(crate::error::DbError::from)?;
+
+        let connected_at = chrono::Utc::now().to_rfc3339();
+        for (block_id, channel_id, position) in connect {
+            sqlx::query(
+                r#"
+                INSERT INTO connections (block_id, channel_id, position, connected_at)
+                VALUES ($1, $2, $3, $4)
+                "#,
+            )
+            .bind(&block_id.0)
+            .bind(&channel_id.0)
+            .bind(position)
+            .bind(&connected_at)
+            .execute(&mut *tx)
+            .await
+            .map_err(crate::error::DbError::from)?;
+        }
+
+        for (block_id, channel_id) in disconnect {
+            let result =
+                sqlx::query("DELETE FROM connections WHERE block_id = $1 AND channel_id = $2")
+                    .bind(&block_id.0)
+                    .bind(&channel_id.0)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(crate::error::DbError::from)?;
+            if result.rows_affected() == 0 {
+                return Err(garden_core::error::RepoError::NotFound);
+            }
+        }
+
+        tx.commit().await.map_err(crate::error::DbError::from)?;
+        Ok(())
+    }
+
     #[instrument(skip(self), fields(block_id = %block_id.0, channel_id = %channel_id.0))]
     async fn disconnect(&self, block_id: &BlockId, channel_id: &ChannelId) -> RepoResult<()> {
         let result = sqlx::query("DELETE FROM connections WHERE block_id = $1 AND channel_id = $2")
