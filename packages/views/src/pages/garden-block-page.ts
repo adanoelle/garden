@@ -494,7 +494,11 @@ export class GardenBlockPage extends GardenView {
 
   /** The channel picker: closed, adding to a channel, or moving to one */
   @state()
-  private _picking: 'add' | 'move' | null = null;
+  private _picking: 'add' | 'move' | 'remove' | null = null;
+
+  /** The channel the block is about to be taken out of, while asking */
+  @state()
+  private _removeFrom: Channel | null = null;
 
   @state()
   private _pickerChannels: PickableChannel[] = [];
@@ -805,8 +809,61 @@ export class GardenBlockPage extends GardenView {
   };
 
   private _handleChannelPick = (e: CustomEvent<{ channelId: string }>) => {
+    if (this._picking === 'remove') {
+      this._picking = null;
+      this._removeFrom = this.channels.find((c) => c.id === e.detail.channelId) ?? null;
+      return;
+    }
     this._addToChannel(e.detail.channelId);
   };
+
+  /**
+   * Take the block out of a channel, leaving it in Garden. The channel is
+   * the one it was opened from, or its only one; from anywhere else, a
+   * block in several channels asks which.
+   */
+  private _openRemove = () => {
+    const from = this.channels.find((c) => c.id === this.sourceChannel?.id);
+    if (from) {
+      this._removeFrom = from;
+    } else if (this.channels.length === 1) {
+      this._removeFrom = this.channels[0];
+    } else {
+      this._pickerChannels = this.channels.map((c) => ({ id: c.id, title: c.title }));
+      this._picking = 'remove';
+    }
+    this._actionError = null;
+  };
+
+  private _closeRemoveConfirm = () => {
+    this._removeFrom = null;
+  };
+
+  private _handleRemoveConfirm = async () => {
+    const from = this._removeFrom;
+    this._removeFrom = null;
+    if (!this.block || !from) return;
+    const blockId = this.block.id;
+    try {
+      await garden.connections.disconnect(blockId, from.id);
+      if (from.id === this.sourceChannel?.id) {
+        // It has left the channel it was opened from: go back there.
+        this.emit('block-removed', { blockId });
+      } else {
+        this.emit('block-connected', { blockId, channelId: from.id, moved: false });
+      }
+    } catch (e) {
+      this._actionError = errorText(e);
+    }
+  };
+
+  /** What the confirmation says: where the block goes, and that it stays. */
+  private get _removeMessage(): string {
+    const from = this._removeFrom?.title ?? '';
+    return this.channels.length > 1
+      ? `Take this block out of ${from}? It stays in Garden and in its other channels.`
+      : `Take this block out of ${from}? It stays in Garden, in Unsorted.`;
+  }
 
   private _handleChannelPickNew = async (e: CustomEvent<{ title: string }>) => {
     try {
@@ -946,6 +1003,9 @@ export class GardenBlockPage extends GardenView {
           <button class="word act" @click=${this._openAddPicker}>Connect</button>
           ${this.sourceChannel
             ? html`<button class="word act" @click=${this._openMovePicker}>Move</button>`
+            : nothing}
+          ${this.channels.length > 0
+            ? html`<button class="word act" @click=${this._openRemove}>Remove</button>`
             : nothing}
           <button class="word act" @click=${this._handleEditMetadata}>Edit</button>
           <button class="word act" @click=${this._openDeleteConfirm}>Delete</button>
@@ -1188,11 +1248,26 @@ export class GardenBlockPage extends GardenView {
       <garden-channel-picker
         ?open=${this._picking !== null}
         .channels=${this._pickerChannels}
-        modalTitle=${this._picking === 'move' ? 'Move Block to' : 'Add Block to'}
+        modalTitle=${this._picking === 'move'
+          ? 'Move Block to'
+          : this._picking === 'remove'
+            ? 'Remove Block from'
+            : 'Add Block to'}
+        .allowCreate=${this._picking !== 'remove'}
         @garden:channel-pick=${this._handleChannelPick}
         @garden:channel-pick-new=${this._handleChannelPickNew}
         @garden:modal-close=${this._closePicker}
       ></garden-channel-picker>
+
+      <garden-confirm-modal
+        ?open=${this._removeFrom !== null}
+        modalTitle="Remove Block"
+        message=${this._removeMessage}
+        confirmText="Remove"
+        @garden:confirm=${this._handleRemoveConfirm}
+        @garden:cancel=${this._closeRemoveConfirm}
+        @garden:modal-close=${this._closeRemoveConfirm}
+      ></garden-confirm-modal>
 
       <garden-confirm-modal
         ?open=${this._deleteConfirmOpen}
