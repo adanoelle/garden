@@ -121,38 +121,38 @@ impl BlockRepository for SqliteBlockRepository {
 
     #[instrument(skip(self, block), fields(block_id = %block.id.0))]
     async fn update(&self, block: &Block) -> RepoResult<()> {
-        let (content_type, content_json) = serialize_content(&block.content)?;
-
-        let result = sqlx::query(
-            r#"
-            UPDATE blocks
-            SET content_type = $2, content_json = $3, updated_at = $4,
-                source_url = $5, source_title = $6, creator = $7,
-                original_date = $8, notes = $9,
-                source_page = $10, source_place = $11, title = $12
-            WHERE id = $1
-            "#,
-        )
-        .bind(&block.id.0)
-        .bind(&content_type)
-        .bind(&content_json)
-        .bind(block.updated_at.to_rfc3339())
-        .bind(&block.source_url)
-        .bind(&block.source_title)
-        .bind(&block.creator)
-        .bind(&block.original_date)
-        .bind(&block.notes)
-        .bind(&block.source_page)
-        .bind(&block.source_place)
-        .bind(&block.title)
-        .execute(&self.pool)
-        .await
-        .map_err(crate::error::DbError::from)?;
+        let result = update_query(block)?
+            .execute(&self.pool)
+            .await
+            .map_err(crate::error::DbError::from)?;
 
         if result.rows_affected() == 0 {
             return Err(garden_core::error::RepoError::NotFound);
         }
 
+        Ok(())
+    }
+
+    #[instrument(skip(self, blocks), fields(count = blocks.len()))]
+    async fn update_batch(&self, blocks: &[Block]) -> RepoResult<()> {
+        // One transaction: leaving early drops it, which undoes the rest.
+        let mut tx = self
+            .pool
+            .begin()
+            .await
+            .map_err(crate::error::DbError::from)?;
+
+        for block in blocks {
+            let result = update_query(block)?
+                .execute(&mut *tx)
+                .await
+                .map_err(crate::error::DbError::from)?;
+            if result.rows_affected() == 0 {
+                return Err(garden_core::error::RepoError::NotFound);
+            }
+        }
+
+        tx.commit().await.map_err(crate::error::DbError::from)?;
         Ok(())
     }
 
@@ -170,6 +170,61 @@ impl BlockRepository for SqliteBlockRepository {
 
         Ok(())
     }
+
+    #[instrument(skip(self, ids), fields(count = ids.len()))]
+    async fn delete_batch(&self, ids: &[BlockId]) -> RepoResult<()> {
+        // One transaction: leaving early drops it, which undoes the rest.
+        let mut tx = self
+            .pool
+            .begin()
+            .await
+            .map_err(crate::error::DbError::from)?;
+
+        for id in ids {
+            let result = sqlx::query("DELETE FROM blocks WHERE id = $1")
+                .bind(&id.0)
+                .execute(&mut *tx)
+                .await
+                .map_err(crate::error::DbError::from)?;
+            if result.rows_affected() == 0 {
+                return Err(garden_core::error::RepoError::NotFound);
+            }
+        }
+
+        tx.commit().await.map_err(crate::error::DbError::from)?;
+        Ok(())
+    }
+}
+
+/// The statement that writes a block's changed fields, with its values
+/// bound, for running on the pool or inside a transaction.
+fn update_query(
+    block: &Block,
+) -> RepoResult<sqlx::query::Query<'static, sqlx::Sqlite, sqlx::sqlite::SqliteArguments<'static>>> {
+    let (content_type, content_json) = serialize_content(&block.content)?;
+
+    Ok(sqlx::query(
+        r#"
+            UPDATE blocks
+            SET content_type = $2, content_json = $3, updated_at = $4,
+                source_url = $5, source_title = $6, creator = $7,
+                original_date = $8, notes = $9,
+                source_page = $10, source_place = $11, title = $12
+            WHERE id = $1
+        "#,
+    )
+    .bind(block.id.0.clone())
+    .bind(content_type)
+    .bind(content_json)
+    .bind(block.updated_at.to_rfc3339())
+    .bind(block.source_url.clone())
+    .bind(block.source_title.clone())
+    .bind(block.creator.clone())
+    .bind(block.original_date.clone())
+    .bind(block.notes.clone())
+    .bind(block.source_page.clone())
+    .bind(block.source_place.clone())
+    .bind(block.title.clone()))
 }
 
 /// Serialize block content to (type, json) tuple.

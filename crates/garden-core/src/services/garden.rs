@@ -186,7 +186,15 @@ where
     #[instrument(skip(self, update), fields(block_id = %id.0))]
     pub async fn update_block(&self, id: &BlockId, update: BlockUpdate) -> DomainResult<Block> {
         let mut block = self.get_block(id).await?;
+        Self::apply_update(&mut block, update)?;
+        self.blocks.update(&block).await?;
+        info!("Block updated");
+        Ok(block)
+    }
 
+    /// Change a block in memory as an update asks, and mark it as changed
+    /// now. Nothing is stored.
+    fn apply_update(block: &mut Block, update: BlockUpdate) -> DomainResult<()> {
         // Update content if provided
         if let Some(content) = update.content {
             Self::validate_content(&content)?;
@@ -196,34 +204,32 @@ where
         // Apply archive metadata field updates using FieldUpdate
         // None means "keep" (field not provided), Some(FieldUpdate) applies the update
         if let Some(field_update) = update.source_url {
-            block.source_url = field_update.apply(block.source_url);
+            block.source_url = field_update.apply(block.source_url.take());
         }
         if let Some(field_update) = update.source_title {
-            block.source_title = field_update.apply(block.source_title);
+            block.source_title = field_update.apply(block.source_title.take());
         }
         if let Some(field_update) = update.creator {
-            block.creator = field_update.apply(block.creator);
+            block.creator = field_update.apply(block.creator.take());
         }
         if let Some(field_update) = update.original_date {
-            block.original_date = field_update.apply(block.original_date);
+            block.original_date = field_update.apply(block.original_date.take());
         }
         if let Some(field_update) = update.source_page {
-            block.source_page = field_update.apply(block.source_page);
+            block.source_page = field_update.apply(block.source_page.take());
         }
         if let Some(field_update) = update.source_place {
-            block.source_place = field_update.apply(block.source_place);
+            block.source_place = field_update.apply(block.source_place.take());
         }
         if let Some(field_update) = update.title {
-            block.title = field_update.apply(block.title);
+            block.title = field_update.apply(block.title.take());
         }
         if let Some(field_update) = update.notes {
-            block.notes = field_update.apply(block.notes);
+            block.notes = field_update.apply(block.notes.take());
         }
 
         block.updated_at = Utc::now();
-        self.blocks.update(&block).await?;
-        info!("Block updated");
-        Ok(block)
+        Ok(())
     }
 
     /// Apply the same metadata update to several blocks.
@@ -246,14 +252,16 @@ where
                 "a batch update cannot change block content".to_string(),
             ));
         }
-        for id in ids {
-            self.get_block(id).await?;
+        let ids = Self::distinct(ids);
+        let mut blocks = Vec::with_capacity(ids.len());
+        for id in &ids {
+            let mut block = self.get_block(id).await?;
+            Self::apply_update(&mut block, update.clone())?;
+            blocks.push(block);
         }
 
-        let mut blocks = Vec::with_capacity(ids.len());
-        for id in ids {
-            blocks.push(self.update_block(id, update.clone()).await?);
-        }
+        // Stored as one change: all of the blocks, or none.
+        self.blocks.update_batch(&blocks).await?;
         info!(count = blocks.len(), "Blocks updated");
         Ok(blocks)
     }
@@ -275,15 +283,27 @@ where
     /// files.
     #[instrument(skip(self, ids), fields(count = ids.len()))]
     pub async fn delete_blocks(&self, ids: &[BlockId]) -> DomainResult<Vec<Block>> {
+        let ids = Self::distinct(ids);
         let mut blocks = Vec::with_capacity(ids.len());
-        for id in ids {
+        for id in &ids {
             blocks.push(self.get_block(id).await?);
         }
-        for id in ids {
-            self.blocks.delete(id).await?;
-        }
+
+        // Deleted as one change: all of the blocks, or none.
+        self.blocks.delete_batch(&ids).await?;
         info!("Blocks deleted");
         Ok(blocks)
+    }
+
+    /// The IDs once each, in the order first given.
+    fn distinct(ids: &[BlockId]) -> Vec<BlockId> {
+        let mut seen = Vec::with_capacity(ids.len());
+        for id in ids {
+            if !seen.contains(id) {
+                seen.push(id.clone());
+            }
+        }
+        seen
     }
 
     /// Validate block content using the centralized validation module.
@@ -430,28 +450,35 @@ where
             }
         }
 
+        let mut connect = Vec::new();
         if !missing.is_empty() {
             let start = self.connections.next_position(to).await?;
-            let conns: Vec<_> = missing
+            connect = missing
                 .iter()
                 .enumerate()
                 .map(|(i, block_id)| (block_id.clone(), to.clone(), start + i as i32))
                 .collect();
-            self.connections.connect_batch(&conns).await?;
         }
 
+        let mut disconnect = Vec::new();
         if let Some(from) = remove_from {
-            for block_id in block_ids {
+            for block_id in Self::distinct(block_ids) {
                 if self
                     .connections
-                    .get_connection(block_id, from)
+                    .get_connection(&block_id, from)
                     .await?
                     .is_some()
                 {
-                    self.connections.disconnect(block_id, from).await?;
+                    disconnect.push((block_id, from.clone()));
                 }
             }
         }
+
+        // Stored as one change, so a move can never leave a block in both
+        // channels or in neither.
+        self.connections
+            .apply_connections(&connect, &disconnect)
+            .await?;
 
         info!(added = missing.len(), "Blocks added to channel");
         Ok(missing.len())
@@ -998,6 +1025,29 @@ mod tests {
         assert_eq!(second.items.len(), 1);
         assert_ne!(first.items[0].id, second.items[0].id);
         assert!(plain.id == first.items[0].id || plain.id == second.items[0].id);
+    }
+
+    #[tokio::test]
+    async fn batches_take_a_block_named_twice_once() {
+        let service = test_service();
+        let block = service.create_block(NewBlock::text("Once")).await.unwrap();
+        let twice = [block.id.clone(), block.id.clone()];
+
+        let updated = service
+            .update_blocks(
+                &twice,
+                BlockUpdate {
+                    creator: Some(FieldUpdate::Set("Anon.".to_string())),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(updated.len(), 1);
+
+        let deleted = service.delete_blocks(&twice).await.unwrap();
+        assert_eq!(deleted.len(), 1);
+        assert!(service.get_block(&block.id).await.is_err());
     }
 
     #[tokio::test]

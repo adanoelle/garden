@@ -45,8 +45,16 @@ pub trait BlockRepository: Send + Sync {
     /// Update an existing block.
     async fn update(&self, block: &Block) -> RepoResult<()>;
 
+    /// Update several blocks, all or none: if one of them does not exist,
+    /// nothing is changed.
+    async fn update_batch(&self, blocks: &[Block]) -> RepoResult<()>;
+
     /// Delete a block by ID.
     async fn delete(&self, id: &BlockId) -> RepoResult<()>;
+
+    /// Delete several blocks, all or none: if one of them does not exist,
+    /// nothing is deleted.
+    async fn delete_batch(&self, ids: &[BlockId]) -> RepoResult<()>;
 }
 
 /// Repository for connection operations (block ↔ channel relationships).
@@ -63,6 +71,16 @@ pub trait ConnectionRepository: Send + Sync {
     /// Connect multiple blocks to channels at once.
     /// Each tuple is (block_id, channel_id, position).
     async fn connect_batch(&self, connections: &[(BlockId, ChannelId, i32)]) -> RepoResult<()>;
+
+    /// Make and break several connections as one change, all or none. Each
+    /// `connect` is (block, channel, position); each `disconnect` is
+    /// (block, channel). A move is a connect and a disconnect together, so
+    /// a block can never be left in both channels or in neither.
+    async fn apply_connections(
+        &self,
+        connect: &[(BlockId, ChannelId, i32)],
+        disconnect: &[(BlockId, ChannelId)],
+    ) -> RepoResult<()>;
 
     /// Disconnect a block from a channel.
     async fn disconnect(&self, block_id: &BlockId, channel_id: &ChannelId) -> RepoResult<()>;
