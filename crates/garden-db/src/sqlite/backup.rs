@@ -14,6 +14,10 @@
 //! database and the media to another folder, against losing the disk.
 //! Neither changes the archive.
 //!
+//! [`check_backup`] reads a backup and says whether it is whole, and
+//! [`restore`] makes an archive from one where there is none. Neither
+//! changes the backup.
+//!
 //! # Keeping old copies good
 //!
 //! A copy of the database made by any released Garden must open in every
@@ -84,6 +88,56 @@ pub struct BackupManifest {
     /// Media files the archive had when the backup was written. The
     /// backup's media folder can hold more: nothing is removed from it.
     pub media_files: u64,
+}
+
+/// What reading a backup found ([`check_backup`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BackupCheck {
+    /// The copy of the database that was read.
+    pub database: PathBuf,
+    /// The newest change of schema that copy has had.
+    pub schema_version: Option<i64>,
+    /// The newest change of schema this Garden knows. A copy with a later
+    /// one needs a later Garden to open it.
+    pub known_schema: i64,
+    /// What the copy holds.
+    pub channels: u64,
+    pub blocks: u64,
+    pub connections: u64,
+    /// Media files the copy's blocks point to.
+    pub media_referenced: usize,
+    /// Those of them the backup does not have, as paths in its media folder.
+    pub media_missing: Vec<String>,
+    /// Where the manifest and the copy disagree, in words. Empty when the
+    /// backup has no manifest or another copy than the manifest's was read.
+    pub manifest_differs: Vec<String>,
+    /// Whether the backup has a manifest at all.
+    pub has_manifest: bool,
+}
+
+impl BackupCheck {
+    /// Whether everything the backup says it holds is there.
+    pub fn is_whole(&self) -> bool {
+        self.media_missing.is_empty() && self.manifest_differs.is_empty()
+    }
+
+    /// Whether the copy has had a change of schema this Garden does not know.
+    pub fn needs_newer_garden(&self) -> bool {
+        self.schema_version.is_some_and(|v| v > self.known_schema)
+    }
+}
+
+/// What a restore did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RestoreReport {
+    /// What the backup was found to hold before it was restored.
+    pub check: BackupCheck,
+    /// Media files copied into the archive.
+    pub media_copied: usize,
+    /// Media files the archive's folder already had.
+    pub media_present: usize,
+    /// Bytes of media copied.
+    pub media_bytes: u64,
 }
 
 /// What a backup did.
@@ -198,7 +252,11 @@ pub async fn backup(
         pruned: 0,
     };
     if media_root.is_dir() {
-        mirror(media_root, &dest.join(BACKUP_MEDIA_DIR), &mut report)?;
+        let mut copied = Mirrored::default();
+        mirror(media_root, &dest.join(BACKUP_MEDIA_DIR), &mut copied)?;
+        report.media_copied = copied.copied;
+        report.media_present = copied.present;
+        report.media_bytes = copied.bytes;
     }
     report.pruned = prune(&database_dir, keep)?;
 
@@ -221,12 +279,192 @@ pub async fn backup(
     Ok(report)
 }
 
+/// Read a backup and say whether it is whole. Nothing is changed.
+///
+/// Reads the newest copy of the database in `src/database`, or `database`
+/// if one is named (a path, or the name of a copy in that folder). The
+/// copy is checked for soundness, its media files are looked for in
+/// `src/media`, and what it holds is compared with the manifest.
+///
+/// A backup that cannot be read at all is an error. One that can be read
+/// and has something missing is in the answer.
+#[instrument(fields(src = %src.display()))]
+pub async fn check_backup(src: &Path, database: Option<&Path>) -> DbResult<BackupCheck> {
+    let manifest = read_manifest(src)?;
+    let database_dir = src.join(BACKUP_DATABASE_DIR);
+    let chosen = match database {
+        Some(named) if named.is_file() => named.to_path_buf(),
+        Some(named) => {
+            let inside = database_dir.join(named);
+            if !inside.is_file() {
+                return Err(DbError::Backup(format!(
+                    "there is no copy of the database at {} or {}",
+                    named.display(),
+                    inside.display()
+                )));
+            }
+            inside
+        }
+        None => copies(&database_dir)
+            .ok()
+            .and_then(|mut found| found.pop())
+            .ok_or_else(|| {
+                DbError::Backup(format!(
+                    "there is no copy of the database in {}",
+                    database_dir.display()
+                ))
+            })?,
+    };
+
+    let held = inspect(&chosen).await?;
+    let media_dir = src.join(BACKUP_MEDIA_DIR);
+    let media_missing: Vec<String> = held
+        .media
+        .iter()
+        .filter(|path| !is_stored(&media_dir, path))
+        .cloned()
+        .collect();
+
+    let mut manifest_differs = Vec::new();
+    if let Some(manifest) = &manifest {
+        let is_the_manifests = src.join(&manifest.database) == chosen;
+        if database.is_none() && !is_the_manifests {
+            manifest_differs.push(format!(
+                "the manifest names {}, and the newest copy is {}",
+                manifest.database,
+                chosen.display()
+            ));
+        } else if is_the_manifests {
+            let pairs = [
+                ("channels", manifest.channels, held.channels),
+                ("blocks", manifest.blocks, held.blocks),
+                ("connections", manifest.connections, held.connections),
+            ];
+            for (what, said, found) in pairs {
+                if said != found {
+                    manifest_differs.push(format!(
+                        "the manifest says {said} {what}, and the copy has {found}"
+                    ));
+                }
+            }
+            if manifest.schema_version != held.schema_version {
+                manifest_differs.push(format!(
+                    "the manifest says schema {:?}, and the copy has {:?}",
+                    manifest.schema_version, held.schema_version
+                ));
+            }
+        }
+    }
+
+    Ok(BackupCheck {
+        database: chosen,
+        schema_version: held.schema_version,
+        known_schema: SqliteDatabase::newest_schema(),
+        channels: held.channels,
+        blocks: held.blocks,
+        connections: held.connections,
+        media_referenced: held.media.len(),
+        media_missing,
+        manifest_differs,
+        has_manifest: manifest.is_some(),
+    })
+}
+
+/// Make an archive from a backup, where there is no archive yet.
+///
+/// Copies a copy of the database (chosen as in [`check_backup`]) to
+/// `archive_db` and the backup's media into `media_root`. It refuses if
+/// `archive_db` exists: an archive is never written over. The database is
+/// left at the schema it was backed up with, and the app brings it up to
+/// date when it opens it.
+///
+/// A backup with media files missing is still restored, since most of an
+/// archive is better than none; the report says what was missing.
+#[instrument(fields(src = %src.display(), archive = %archive_db.display()))]
+pub async fn restore(
+    src: &Path,
+    database: Option<&Path>,
+    archive_db: &Path,
+    media_root: &Path,
+) -> DbResult<RestoreReport> {
+    for beside in ["", "-wal", "-shm"] {
+        let file = with_suffix(archive_db, beside);
+        if file.exists() {
+            return Err(DbError::Backup(format!(
+                "there is already an archive at {}. Move it away first; a restore \
+                 never writes over one",
+                file.display()
+            )));
+        }
+    }
+    let check = check_backup(src, database).await?;
+
+    if let Some(parent) = archive_db.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let mut copied = Mirrored::default();
+    let backup_media = src.join(BACKUP_MEDIA_DIR);
+    if backup_media.is_dir() {
+        mirror(&backup_media, media_root, &mut copied)?;
+    }
+    // The database last, so that an archive is there only once it is whole.
+    let partial = with_suffix(archive_db, PARTIAL_SUFFIX);
+    std::fs::copy(&check.database, &partial)?;
+    std::fs::rename(&partial, archive_db)?;
+
+    info!(
+        copied = copied.copied,
+        missing = check.media_missing.len(),
+        "Archive restored"
+    );
+    Ok(RestoreReport {
+        check,
+        media_copied: copied.copied,
+        media_present: copied.present,
+        media_bytes: copied.bytes,
+    })
+}
+
+/// The manifest of a backup, or None if it has none. A manifest written
+/// in a later layout than this Garden knows is an error.
+fn read_manifest(src: &Path) -> DbResult<Option<BackupManifest>> {
+    let file = src.join(BACKUP_MANIFEST);
+    if !file.is_file() {
+        return Ok(None);
+    }
+    let bytes = std::fs::read(&file)?;
+    #[derive(Deserialize)]
+    struct Format {
+        format: u32,
+    }
+    let Format { format } = serde_json::from_slice(&bytes)?;
+    if format > BACKUP_FORMAT {
+        return Err(DbError::Backup(format!(
+            "this backup was written in a later layout ({format}) than this Garden \
+             knows ({BACKUP_FORMAT}). Read it with a later Garden"
+        )));
+    }
+    Ok(Some(serde_json::from_slice(&bytes)?))
+}
+
+/// Whether a block's media file is in a media folder. A path that would
+/// lead out of the folder is not.
+fn is_stored(media_dir: &Path, path: &str) -> bool {
+    let relative = Path::new(path);
+    let stays_inside = relative
+        .components()
+        .all(|part| matches!(part, std::path::Component::Normal(_)));
+    stays_inside && media_dir.join(relative).is_file()
+}
+
 /// What a copy of the database holds.
 struct Held {
     schema_version: Option<i64>,
     channels: u64,
     blocks: u64,
     connections: u64,
+    /// The media files its blocks point to, as paths in the media folder.
+    media: Vec<String>,
 }
 
 /// Open a copy of the database without changing it or leaving files beside
@@ -267,9 +505,16 @@ async fn inspect(file: &Path) -> DbResult<Held> {
             .await?;
         *count = rows as u64;
     }
+    let media: Vec<String> = sqlx::query_scalar(
+        "SELECT json_extract(content_json, '$.file_path') FROM blocks \
+         WHERE json_extract(content_json, '$.file_path') IS NOT NULL",
+    )
+    .fetch_all(&mut conn)
+    .await?;
     conn.close().await?;
 
     Ok(Held {
+        media,
         schema_version,
         channels: counts[0],
         blocks: counts[1],
@@ -298,6 +543,16 @@ fn with_suffix(file: &Path, suffix: &str) -> PathBuf {
 /// Remove the oldest copies of the database beyond `keep`. Their names
 /// begin with the date, so the order of the names is the order of time.
 fn prune(dir: &Path, keep: usize) -> std::io::Result<usize> {
+    let copies = copies(dir)?;
+    let excess = copies.len().saturating_sub(keep.max(1));
+    for old in &copies[..excess] {
+        std::fs::remove_file(old)?;
+    }
+    Ok(excess)
+}
+
+/// The copies of the database in a folder, oldest first.
+fn copies(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
     let mut copies: Vec<PathBuf> = std::fs::read_dir(dir)?
         .filter_map(|entry| entry.ok().map(|e| e.path()))
         .filter(|path| {
@@ -307,17 +562,25 @@ fn prune(dir: &Path, keep: usize) -> std::io::Result<usize> {
         })
         .collect();
     copies.sort();
+    Ok(copies)
+}
 
-    let excess = copies.len().saturating_sub(keep.max(1));
-    for old in &copies[..excess] {
-        std::fs::remove_file(old)?;
-    }
-    Ok(excess)
+/// What [`mirror`] did.
+#[derive(Default)]
+struct Mirrored {
+    copied: usize,
+    present: usize,
+    bytes: u64,
+}
+
+/// A file left behind by a copy that was interrupted.
+fn is_partial(file: &Path) -> bool {
+    file.to_string_lossy().ends_with(PARTIAL_SUFFIX)
 }
 
 /// Copy into `to` every file under `from` that is not there, or is there at
 /// another size (a copy that was cut short). Nothing in `to` is removed.
-fn mirror(from: &Path, to: &Path, report: &mut BackupReport) -> std::io::Result<()> {
+fn mirror(from: &Path, to: &Path, report: &mut Mirrored) -> std::io::Result<()> {
     std::fs::create_dir_all(to)?;
     for entry in std::fs::read_dir(from)? {
         let entry = entry?;
@@ -326,17 +589,17 @@ fn mirror(from: &Path, to: &Path, report: &mut BackupReport) -> std::io::Result<
         let kind = entry.file_type()?;
         if kind.is_dir() {
             mirror(&source, &target, report)?;
-        } else if kind.is_file() {
+        } else if kind.is_file() && !is_partial(&source) {
             let size = entry.metadata()?.len();
             let present = std::fs::metadata(&target).is_ok_and(|m| m.len() == size);
             if present {
-                report.media_present += 1;
+                report.present += 1;
             } else {
                 let partial = with_suffix(&target, PARTIAL_SUFFIX);
                 std::fs::copy(&source, &partial)?;
                 std::fs::rename(&partial, &target)?;
-                report.media_copied += 1;
-                report.media_bytes += size;
+                report.copied += 1;
+                report.bytes += size;
             }
         }
     }

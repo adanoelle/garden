@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use chrono::NaiveDate;
 use garden_core::models::Block;
 use garden_core::ports::BlockRepository;
-use garden_db::sqlite::{backup, daily_snapshot, SqliteDatabase};
+use garden_db::sqlite::{backup, check_backup, daily_snapshot, restore, SqliteDatabase};
 
 /// A scratch folder that removes itself.
 struct Scratch(PathBuf);
@@ -179,4 +179,142 @@ async fn a_copy_cut_short_is_copied_again() {
         b"the whole image"
     );
     db.close().await;
+}
+
+/// An archive with a text block and an image block whose file is stored,
+/// backed up into `out`.
+async fn backed_up(scratch: &Scratch) -> (Block, Block) {
+    let (db, text) = archive_with_one_block(scratch).await;
+    let image = Block::image("images/a.jpg", "image/jpeg");
+    db.block_repository().create(&image).await.unwrap();
+    let media = scratch.path("media");
+    std::fs::create_dir_all(media.join("images")).unwrap();
+    std::fs::write(media.join("images/a.jpg"), b"an image").unwrap();
+
+    let at = day(15).and_hms_opt(9, 0, 0).unwrap();
+    backup(&db, &media, &scratch.path("out"), at, 2)
+        .await
+        .unwrap();
+    db.close().await;
+    (text, image)
+}
+
+#[tokio::test]
+async fn a_backup_that_has_everything_checks_as_whole() {
+    let scratch = Scratch::new("check");
+    backed_up(&scratch).await;
+    let out = scratch.path("out");
+
+    let check = check_backup(&out, None).await.unwrap();
+    assert!(check.is_whole(), "{check:?}");
+    assert!(check.has_manifest);
+    assert!(!check.needs_newer_garden());
+    assert_eq!((check.blocks, check.media_referenced), (2, 1));
+    assert_eq!(check.schema_version, newest_migration());
+    assert_eq!(
+        check.database,
+        out.join("database/garden-2026-12-15-090000.db")
+    );
+    // Reading leaves nothing behind.
+    assert_eq!(
+        names(&out.join("database")),
+        vec!["garden-2026-12-15-090000.db"]
+    );
+
+    // The same copy, named.
+    let named = check_backup(&out, Some(Path::new("garden-2026-12-15-090000.db")))
+        .await
+        .unwrap();
+    assert_eq!(named, check);
+    assert!(check_backup(&out, Some(Path::new("garden-1999.db")))
+        .await
+        .is_err());
+}
+
+#[tokio::test]
+async fn a_check_says_what_a_backup_is_missing() {
+    let scratch = Scratch::new("missing");
+    backed_up(&scratch).await;
+    let out = scratch.path("out");
+
+    std::fs::remove_file(out.join("media/images/a.jpg")).unwrap();
+    let check = check_backup(&out, None).await.unwrap();
+    assert!(!check.is_whole());
+    assert_eq!(check.media_missing, vec!["images/a.jpg"]);
+
+    // A manifest that says something else than the copy holds.
+    std::fs::write(out.join("media/images/a.jpg"), b"an image").unwrap();
+    let manifest = std::fs::read_to_string(out.join("manifest.json")).unwrap();
+    std::fs::write(
+        out.join("manifest.json"),
+        manifest.replace("\"blocks\": 2", "\"blocks\": 9"),
+    )
+    .unwrap();
+    let check = check_backup(&out, None).await.unwrap();
+    assert_eq!(check.manifest_differs.len(), 1, "{check:?}");
+
+    // Without a manifest the copy is read on its own.
+    std::fs::remove_file(out.join("manifest.json")).unwrap();
+    let check = check_backup(&out, None).await.unwrap();
+    assert!(check.is_whole() && !check.has_manifest);
+
+    // A manifest in a later layout is refused, and so is an empty folder.
+    std::fs::write(
+        out.join("manifest.json"),
+        manifest.replace("\"format\": 1", "\"format\": 2"),
+    )
+    .unwrap();
+    assert!(check_backup(&out, None).await.is_err());
+    assert!(check_backup(&scratch.path("nothing"), None).await.is_err());
+}
+
+#[tokio::test]
+async fn a_restore_makes_an_archive_that_opens() {
+    let scratch = Scratch::new("restore");
+    let (text, image) = backed_up(&scratch).await;
+    let out = scratch.path("out");
+    let archive = scratch.path("new/garden.db");
+    let media = scratch.path("new/media");
+
+    let report = restore(&out, None, &archive, &media).await.unwrap();
+    assert!(report.check.is_whole());
+    assert_eq!((report.media_copied, report.media_present), (1, 0));
+    assert_eq!(
+        std::fs::read(media.join("images/a.jpg")).unwrap(),
+        b"an image"
+    );
+    assert_eq!(names(&scratch.path("new")), vec!["garden.db", "media"]);
+
+    // It opens as the app opens it, with both blocks.
+    let db = SqliteDatabase::new(&archive).await.unwrap();
+    db.migrate().await.unwrap();
+    for block in [&text, &image] {
+        assert!(db
+            .block_repository()
+            .get(&block.id)
+            .await
+            .unwrap()
+            .is_some());
+    }
+    db.close().await;
+
+    // An archive is never written over, and the backup is as it was.
+    let again = restore(&out, None, &archive, &media).await;
+    assert!(again.is_err());
+    assert!(check_backup(&out, None).await.unwrap().is_whole());
+}
+
+#[tokio::test]
+async fn a_restore_brings_back_what_a_damaged_backup_has() {
+    let scratch = Scratch::new("damaged");
+    backed_up(&scratch).await;
+    let out = scratch.path("out");
+    std::fs::remove_file(out.join("media/images/a.jpg")).unwrap();
+
+    let archive = scratch.path("new/garden.db");
+    let report = restore(&out, None, &archive, &scratch.path("new/media"))
+        .await
+        .unwrap();
+    assert_eq!(report.check.media_missing, vec!["images/a.jpg"]);
+    assert!(archive.is_file());
 }

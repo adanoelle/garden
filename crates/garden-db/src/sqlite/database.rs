@@ -58,6 +58,15 @@ impl SqliteDatabase {
         Ok(Self { pool })
     }
 
+    /// The newest change of schema this build knows.
+    pub fn newest_schema() -> i64 {
+        sqlx::migrate!()
+            .iter()
+            .map(|m| m.version)
+            .max()
+            .unwrap_or(0)
+    }
+
     /// Run database migrations.
     ///
     /// Migrations are embedded at compile time from the `migrations/` directory.
@@ -72,7 +81,7 @@ impl SqliteDatabase {
             // does not have: a newer Garden has been here. Say so, and
             // leave the archive as it is.
             Err(sqlx::migrate::MigrateError::VersionMissing(archive)) => {
-                let known = migrator.iter().map(|m| m.version).max().unwrap_or(0);
+                let known = Self::newest_schema();
                 return Err(crate::error::DbError::NewerArchive { archive, known });
             }
             other => other?,
