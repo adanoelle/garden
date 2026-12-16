@@ -48,6 +48,37 @@ nix build github:adanoelle/garden    # ./result/bin/garden-desktop
 In a NixOS or Home Manager flake, add this repository as an input and
 install `inputs.garden.packages.${system}.default`.
 
+### Back up on a timer (NixOS)
+
+The flake has a NixOS module that runs `garden backup` every day, as the
+archive's owner:
+
+```nix
+{
+  imports = [ inputs.garden.nixosModules.default ];
+
+  services.garden-backup = {
+    enable = true;
+    user = "ada";
+    destination = "/mnt/backup/garden";
+    # If the drive is not always attached, name its mount point, so that a
+    # backup is never written to the folder underneath it:
+    requireMount = "/mnt/backup";
+  };
+}
+```
+
+`keep` (default 14) is how many copies of the database are kept, and
+`startAt` (default `"daily"`) is when it runs. A run missed while the
+machine was off is made up when it is next on. `systemctl status
+garden-backup` shows the last run, and `garden --help` says how to restore.
+
+The module writes a plain folder. Getting that folder off the machine,
+encrypted and with history, is a job for a backup tool pointed at it.
+
+On other systems, `nix build github:adanoelle/garden#garden-cli` builds the
+`garden` command on its own.
+
 ### Manual Setup
 
 **Prerequisites**: Node.js 20+, pnpm 9+, Rust 1.75+
