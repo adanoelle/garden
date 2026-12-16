@@ -115,7 +115,10 @@
         };
       }
     ) // {
-      # Backs an archive up on a timer: `services.garden-backup`.
+      # Back an archive up on a timer: `services.garden-backup`. The NixOS
+      # module runs it for a named user, with nobody logged in; the Home
+      # Manager module runs it in your own session, on any Linux.
       nixosModules.default = import ./nix/module.nix self;
+      homeModules.default = import ./nix/home-module.nix self;
     };
 }
