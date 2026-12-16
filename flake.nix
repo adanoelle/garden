@@ -50,10 +50,22 @@
         ];
 
       in {
-        # The desktop app: `nix build`, `nix run`.
-        packages = pkgs.lib.optionalAttrs pkgs.stdenv.isLinux rec {
+        # The desktop app: `nix build`, `nix run`. The command-line tool:
+        # `nix build .#garden-cli`.
+        packages = {
+          garden-cli = pkgs.callPackage ./nix/cli.nix { };
+        } // pkgs.lib.optionalAttrs pkgs.stdenv.isLinux rec {
           garden = pkgs.callPackage ./nix/package.nix { };
           default = garden;
+        };
+
+        # A NixOS machine with the backup module on, run in a virtual
+        # machine: `nix build .#checks.x86_64-linux.backup-module`.
+        checks = nixpkgs.lib.optionalAttrs (nixpkgs.lib.hasSuffix "-linux" system) {
+          backup-module = pkgs.callPackage ./nix/module-test.nix {
+            module = self.nixosModules.default;
+            archive = ./crates/garden-db/tests/archives/schema-20261215000000.db;
+          };
         };
 
         devShells.default = pkgs.mkShell {
@@ -102,5 +114,11 @@
           '';
         };
       }
-    );
+    ) // {
+      # Back an archive up on a timer: `services.garden-backup`. The NixOS
+      # module runs it for a named user, with nobody logged in; the Home
+      # Manager module runs it in your own session, on any Linux.
+      nixosModules.default = import ./nix/module.nix self;
+      homeModules.default = import ./nix/home-module.nix self;
+    };
 }

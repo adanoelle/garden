@@ -173,7 +173,10 @@ is taken before migrations run.
 - Each new migration adds a file of about 50 KB to the repository.
 - Restoring is by hand until `restore` exists; `garden --help` gives the
   steps.
-- The Nix flake does not yet build the `garden` binary.
+- The Nix flake builds the tool as `garden-cli`, and has a NixOS module
+  and a Home Manager module, both `services.garden-backup`, that run
+  `garden backup` on a timer (`nix/module.nix`, `nix/home-module.nix`;
+  added 2026-12-16).
 
 ## Alternatives Considered
 

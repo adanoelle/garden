@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A NixOS module and a Home Manager module, both `services.garden-backup`,
+  run `garden backup` on a timer, and can refuse to run when the backup
+  drive is not mounted. The NixOS one runs as the archive's owner with
+  nobody logged in; the Home Manager one runs in your own session on any
+  Linux. The flake builds the `garden` command on its own as `garden-cli`.
 - Backups. `garden backup <folder>` writes a complete copy of the database
   and any media the folder does not have yet; it can run while the app is
   open, or from a timer. The app also keeps a copy of the database for each

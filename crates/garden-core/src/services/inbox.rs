@@ -643,6 +643,29 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn files_in_a_folder_inside_the_inbox_are_left_alone() {
+        // A backup can be kept in a folder inside the inbox; the images in
+        // it must never be taken for new arrivals.
+        let scratch = Scratch::new();
+        let service = TestFixture::new().service();
+        let media = scratch.media();
+        let mut importer = InboxImporter::new(scratch.inbox(), FakeRasterizer { pages: 0 });
+
+        let kept = scratch.inbox().join("backups/media/images");
+        std::fs::create_dir_all(&kept).unwrap();
+        write_png(&kept.join("plate.png"), 3);
+
+        for _ in 0..3 {
+            assert_eq!(
+                importer.scan(&service, &media).await,
+                InboxReport::default()
+            );
+        }
+        assert!(kept.join("plate.png").exists());
+        assert!(inbox_blocks(&service).await.is_empty());
+    }
+
+    #[tokio::test]
     async fn a_missing_folder_does_nothing() {
         let scratch = Scratch::new();
         let service = TestFixture::new().service();
