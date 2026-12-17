@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `garden check <folder>` reads a backup and says whether it is whole: the
+  database copy is sound, every media file its blocks point to is there,
+  and it holds what its manifest says. `garden restore <folder>` makes an
+  archive from a backup where there is none, and never writes over one.
 - A NixOS module and a Home Manager module, both `services.garden-backup`,
   run `garden backup` on a timer, and can refuse to run when the backup
   drive is not mounted. The NixOS one runs as the archive's owner with

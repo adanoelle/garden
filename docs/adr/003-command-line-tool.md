@@ -42,7 +42,8 @@ read it.
 | Purpose | Commands | State |
 |---|---|---|
 | Safety | `backup` | Built |
-| Safety | `restore`, `check` (integrity, media no block uses, blocks whose file is gone) | Intended |
+| Safety | `check` (is a backup whole), `restore` (an archive from a backup) | Built |
+| Safety | `check` of the archive itself (media no block uses, blocks whose file is gone) | Intended |
 | Out | `export` (a channel or the whole archive as files with an index) | Intended |
 | In | `add`, `import` (a folder of scans, with their sources) | Intended |
 | Reading | `list`, `show`, `search`, with JSON output | Intended |
@@ -66,7 +67,9 @@ would double what has to be kept in step for no gain.
    the app calls it for its daily snapshot.
 2. **It can run while the app is open.** SQLite's write-ahead log lets two
    processes use one database. A command that cannot be safe alongside the
-   app, such as `restore`, must refuse to run while the app is open.
+   app must refuse to run while the app is open. `restore` does so by
+   refusing whenever an archive is there at all: it only ever makes one
+   where there is none.
 3. **A command that only reads never changes the archive.** `backup` does
    not run migrations, so it works on an archive from another version.
 4. **It refuses a missing archive.** Opening a database that is not there
@@ -163,16 +166,19 @@ is taken before migrations run.
 - Two processes can now write to one archive. SQLite keeps the database
   consistent, but the app does not see a change made behind it until it
   reloads.
-- Arguments are parsed by hand, which is right for one command and will not
-  be for five.
+- Arguments are parsed by hand, which holds for three commands and will not
+  for six.
 
 ### Neutral
 
 - No new third-party dependencies: the crate uses `garden-db`, `tokio` and
   `chrono`, all already in the workspace.
 - Each new migration adds a file of about 50 KB to the repository.
-- Restoring is by hand until `restore` exists; `garden --help` gives the
-  steps.
+- `garden check <folder>` reads a backup and says whether it is whole,
+  and `garden restore <folder>` makes an archive from one. A restore never
+  writes over an archive, and leaves the database at the schema it was
+  backed up with for the app to bring up to date. A backup is still plain
+  files, so it can be restored by hand without the tool.
 - The Nix flake builds the tool as `garden-cli`, and has a NixOS module
   and a Home Manager module, both `services.garden-backup`, that run
   `garden backup` on a timer (`nix/module.nix`, `nix/home-module.nix`;

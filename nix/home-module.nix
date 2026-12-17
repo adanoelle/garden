@@ -103,7 +103,7 @@ in
       (lib.hm.assertions.assertPlatform "services.garden-backup" pkgs lib.platforms.linux)
     ];
 
-    # On the path too, for `garden --help` and restoring by hand.
+    # On the path too, for `garden check` and `garden restore`.
     home.packages = [ cfg.package ];
 
     systemd.user.services.garden-backup = {

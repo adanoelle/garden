@@ -93,7 +93,11 @@ logged in:
 `keep` (default 14) is how many copies of the database are kept, and
 `startAt` (default `"daily"`) is when it runs. A run missed while the
 machine was off is made up when it is next on. `systemctl status
-garden-backup` shows the last run, and `garden --help` says how to restore.
+garden-backup` shows the last run.
+
+`garden check <folder>` reads a backup and says whether everything it
+should hold is there. `garden restore <folder>` makes an archive from one,
+on a machine or in a folder that has none; it never writes over an archive.
 
 The module writes a plain folder. Getting that folder off the machine,
 encrypted and with history, is a job for a backup tool pointed at it.

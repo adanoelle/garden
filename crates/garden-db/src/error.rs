@@ -47,6 +47,10 @@ pub enum DbError {
     )]
     NewerArchive { archive: i64, known: i64 },
 
+    /// A backup could not be used as it is.
+    #[error("{0}")]
+    Backup(String),
+
     /// A file could not be read or written while copying an archive.
     #[error("file error: {0}")]
     Io(#[from] std::io::Error),

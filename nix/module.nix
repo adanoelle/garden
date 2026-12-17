@@ -106,7 +106,7 @@ in
       }
     ];
 
-    # On the path too, for `garden --help` and restoring by hand.
+    # On the path too, for `garden check` and `garden restore`.
     environment.systemPackages = [ cfg.package ];
 
     systemd.services.garden-backup = {
