@@ -15,7 +15,8 @@ use tracing::{info, instrument};
 use crate::error::{DomainError, DomainResult};
 use crate::models::{
     blocks_in_period, count_periods, Block, BlockContent, BlockId, BlockUpdate, Channel, ChannelId,
-    ChannelUpdate, Connection, NewBlock, NewChannel, Page, TimeBucket, TimeClock,
+    ChannelUpdate, Connection, NewBlock, NewChannel, Page, SearchQuery, SearchResults, TimeBucket,
+    TimeClock,
 };
 use crate::ports::{BlockRepository, ChannelRepository, ConnectionRepository};
 
@@ -551,6 +552,50 @@ where
         Ok(Page::new(items, ids.len(), offset, limit))
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // Search
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /// Find channels and blocks by what is written about them.
+    ///
+    /// `query` is as typed: words that must all be found, any of them kept
+    /// to one line of the caption by naming it (`by:sargent`); see
+    /// [`SearchQuery`]. Blocks come best first, a page at a time; channels
+    /// come whole, in the order they are listed. Nothing asked finds
+    /// nothing.
+    pub async fn search(
+        &self,
+        query: &str,
+        limit: usize,
+        offset: usize,
+    ) -> DomainResult<SearchResults> {
+        let query = SearchQuery::parse(query);
+        if query.is_empty() {
+            return Ok(SearchResults {
+                channels: Vec::new(),
+                blocks: Page::new(Vec::new(), 0, offset, limit),
+            });
+        }
+
+        let blocks = self.blocks.search(&query, limit, offset).await?;
+
+        // Channels are few and have two short lines each: read them all.
+        const STEP: usize = 200;
+        let mut channels = Vec::new();
+        let mut at = 0;
+        loop {
+            let page = self.channels.list(STEP, at).await?;
+            let more = page.has_next();
+            at += page.items.len();
+            channels.extend(page.items.into_iter().filter(|c| query.matches_channel(c)));
+            if !more {
+                break;
+            }
+        }
+
+        Ok(SearchResults { channels, blocks })
+    }
+
     /// Disconnect a block from a channel.
     pub async fn disconnect_block(
         &self,
@@ -951,6 +996,47 @@ mod tests {
 
         assert_eq!(updated2.source_url, None);
         assert_eq!(updated2.creator, Some("John Doe".to_string()));
+    }
+
+    #[tokio::test]
+    async fn search_finds_channels_and_blocks_and_nothing_for_nothing() {
+        let service = test_service();
+        service
+            .create_channel(NewChannel {
+                title: "Hands".to_string(),
+                description: Some("studies in oil".to_string()),
+            })
+            .await
+            .unwrap();
+        service
+            .create_channel(NewChannel {
+                title: "Paintings".to_string(),
+                description: None,
+            })
+            .await
+            .unwrap();
+        let mut plate = NewBlock::text("The hands of the clock");
+        plate.creator = Some("John Singer Sargent".to_string());
+        service.create_block(plate).await.unwrap();
+        service
+            .create_block(NewBlock::text("Apples"))
+            .await
+            .unwrap();
+
+        let found = service.search("hands", 10, 0).await.unwrap();
+        assert_eq!(found.channels.len(), 1);
+        assert_eq!(found.channels[0].title, "Hands");
+        assert_eq!(found.blocks.total, 1);
+
+        // A query that names a field is about blocks alone.
+        let by = service.search("by:sargent", 10, 0).await.unwrap();
+        assert!(by.channels.is_empty());
+        assert_eq!(by.blocks.total, 1);
+
+        for nothing in ["", "   ", "by:", "--"] {
+            let found = service.search(nothing, 10, 0).await.unwrap();
+            assert!(found.channels.is_empty() && found.blocks.items.is_empty());
+        }
     }
 
     #[tokio::test]

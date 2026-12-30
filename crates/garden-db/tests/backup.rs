@@ -79,6 +79,16 @@ async fn a_copy_is_a_whole_database_that_opens_on_its_own() {
     let opened = SqliteDatabase::new(&copy).await.unwrap();
     let found = opened.block_repository().get(&block.id).await.unwrap();
     assert!(found.is_some(), "the copy holds the block");
+    // The copy's search index still points at the right blocks. Copying
+    // compacts the database, which may renumber rows.
+    let query = garden_core::models::SearchQuery::parse("plate");
+    let hits = opened
+        .block_repository()
+        .search(&query, 10, 0)
+        .await
+        .unwrap();
+    assert_eq!(hits.items.len(), 1);
+    assert_eq!(hits.items[0].id, block.id);
     opened.close().await;
 }
 

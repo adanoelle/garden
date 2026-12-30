@@ -88,6 +88,7 @@
 //! ## Timeline (2)
 //! - `timeline_periods` - Count blocks by month or year on a clock
 //! - `timeline_blocks` - List the blocks of one period
+//! - `search` - Find channels and blocks that match a query
 //!
 //! ## Media (5)
 //! - `media_import_from_url` - Import media from a URL

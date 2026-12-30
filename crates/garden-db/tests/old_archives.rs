@@ -20,7 +20,7 @@
 
 use std::path::{Path, PathBuf};
 
-use garden_core::models::{Block, BlockContent, Channel};
+use garden_core::models::{Block, BlockContent, Channel, SearchQuery};
 use garden_core::ports::{BlockRepository, ChannelRepository, ConnectionRepository};
 use garden_db::sqlite::SqliteDatabase;
 use garden_db::DbError;
@@ -164,6 +164,12 @@ async fn every_old_archive_opens_and_is_read_whole() {
                 );
             }
         }
+        // What an old archive held can be searched once it is upgraded:
+        // the index is filled from the blocks that were already there.
+        let query = SearchQuery::parse("paint");
+        let found = db.block_repository().search(&query, 10, 0).await.unwrap();
+        assert_eq!(found.total, 1, "schema {version}");
+        assert_eq!(kind(&found.items[0].content), "text", "schema {version}");
         db.close().await;
     }
 }

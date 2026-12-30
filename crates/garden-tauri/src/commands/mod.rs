@@ -14,6 +14,7 @@ pub mod blocks;
 pub mod channels;
 pub mod connections;
 pub mod media;
+pub mod search;
 pub mod timeline;
 
 // Re-export all commands for easy registration
@@ -21,6 +22,7 @@ pub use blocks::*;
 pub use channels::*;
 pub use connections::*;
 pub use media::*;
+pub use search::*;
 pub use timeline::*;
 
 /// Generate the Tauri invoke handler with all commands.
@@ -76,6 +78,8 @@ macro_rules! generate_handler {
             // Timeline commands (2)
             $crate::commands::timeline_periods,
             $crate::commands::timeline_blocks,
+            // Search commands (1)
+            $crate::commands::search,
         ]
     };
 }

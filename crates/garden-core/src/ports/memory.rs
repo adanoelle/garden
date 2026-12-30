@@ -24,7 +24,7 @@ use std::sync::{Arc, RwLock};
 use async_trait::async_trait;
 
 use crate::error::{RepoError, RepoResult};
-use crate::models::{Block, BlockId, Channel, ChannelId, Connection, Page};
+use crate::models::{Block, BlockId, Channel, ChannelId, Connection, Page, SearchQuery};
 use crate::ports::{BlockRepository, ChannelRepository, ConnectionRepository};
 
 // Type aliases for shared storage
@@ -242,6 +242,29 @@ impl BlockRepository for InMemoryBlockRepository {
             blocks.remove(id);
         }
         Ok(())
+    }
+
+    async fn search(
+        &self,
+        query: &SearchQuery,
+        limit: usize,
+        offset: usize,
+    ) -> RepoResult<Page<Block>> {
+        let blocks = self
+            .blocks
+            .read()
+            .map_err(|_| RepoError::Database("lock poisoned".into()))?;
+        // No ranking here: newest first.
+        let mut found: Vec<&Block> = blocks.values().filter(|b| query.matches_block(b)).collect();
+        found.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+        let total = found.len();
+        let items = found
+            .into_iter()
+            .skip(offset)
+            .take(limit)
+            .cloned()
+            .collect();
+        Ok(Page::new(items, total, offset, limit))
     }
 }
 

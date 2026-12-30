@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Full-text search over the whole archive, in the database: every line of
+  a block's caption, a text block's text and a link's title, with accents
+  and case ignored and words matched from their beginnings. A query can
+  keep a word to one line (`by:sargent`, `dated:1905`, `source:`,
+  `place:`, `note:`, `title:`, `text:`, `link:`) and keep words together
+  with quotation marks. Results come best first. The interface does not
+  use it yet. See ADR-004.
 - `garden check <folder>` reads a backup and says whether it is whole: the
   database copy is sound, every media file its blocks point to is there,
   and it holds what its manifest says. `garden restore <folder>` makes an

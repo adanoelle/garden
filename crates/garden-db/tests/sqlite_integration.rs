@@ -3,7 +3,7 @@
 //! These tests use an in-memory SQLite database to verify that all
 //! repository implementations work correctly together.
 
-use garden_core::models::{Block, BlockContent, BlockId, Channel, ChannelId};
+use garden_core::models::{Block, BlockContent, BlockId, Channel, ChannelId, SearchQuery};
 use garden_core::ports::{BlockRepository, ChannelRepository, ConnectionRepository};
 use garden_db::sqlite::SqliteDatabase;
 
@@ -917,4 +917,110 @@ async fn error_disconnect_nonexistent() {
 
     let result = conns.disconnect(&BlockId::new(), &ChannelId::new()).await;
     assert!(result.is_err());
+}
+
+/// A block for searching: an image with a maker, a title and a note.
+fn plate(title: &str, maker: &str, note: &str) -> Block {
+    let mut block = Block::image("images/plate.jpg", "image/jpeg");
+    block.title = Some(title.to_string());
+    block.creator = Some(maker.to_string());
+    block.notes = (!note.is_empty()).then(|| note.to_string());
+    block
+}
+
+async fn titles_found(db: &SqliteDatabase, query: &str) -> Vec<String> {
+    db.block_repository()
+        .search(&SearchQuery::parse(query), 50, 0)
+        .await
+        .unwrap()
+        .items
+        .into_iter()
+        .map(|b| b.title.unwrap_or_default())
+        .collect()
+}
+
+#[tokio::test]
+async fn search_finds_blocks_by_what_is_written_about_them() {
+    let db = setup_db().await;
+    let blocks = db.block_repository();
+    let hands = plate("Study of clasped hands", "John Singer Sargent", "");
+    let apples = plate("Still Life with Apples", "Paul Cézanne", "the hands of the clock");
+    let mut link = Block::link("https://example.org/collection/sargent");
+    link.title = Some("A page".to_string());
+    blocks
+        .create_batch(&[hands.clone(), apples.clone(), link])
+        .await
+        .unwrap();
+
+    // Case and accents are ignored, and a word matches from its beginning.
+    assert_eq!(titles_found(&db, "CEZANNE").await, ["Still Life with Apples"]);
+    assert_eq!(titles_found(&db, "sarg").await, ["Study of clasped hands"]);
+    assert!(titles_found(&db, "argent").await.is_empty());
+
+    // Every part must be found; quotation marks keep words in order.
+    assert!(titles_found(&db, "sargent apples").await.is_empty());
+    assert_eq!(
+        titles_found(&db, "\"clasped hands\"").await,
+        ["Study of clasped hands"]
+    );
+    assert!(titles_found(&db, "\"hands clasped\"").await.is_empty());
+
+    // A word in the title counts for more than the same word in a note.
+    assert_eq!(
+        titles_found(&db, "hands").await,
+        ["Study of clasped hands", "Still Life with Apples"]
+    );
+
+    // A field's name keeps a word to that field.
+    assert_eq!(titles_found(&db, "by:cezanne").await, ["Still Life with Apples"]);
+    assert!(titles_found(&db, "title:cezanne").await.is_empty());
+    assert_eq!(titles_found(&db, "note:clock").await, ["Still Life with Apples"]);
+
+    // An address is searched only by name, so "collection" finds nothing.
+    assert!(titles_found(&db, "collection").await.is_empty());
+    assert_eq!(titles_found(&db, "link:collection").await, ["A page"]);
+
+    // Nothing asked finds nothing, and what is typed cannot break the query.
+    assert!(titles_found(&db, "").await.is_empty());
+    assert!(titles_found(&db, "\" AND OR NOT * ( by: ^").await.is_empty());
+    assert_eq!(titles_found(&db, "NOT").await.len(), 0);
+}
+
+#[tokio::test]
+async fn search_follows_changes_and_comes_a_page_at_a_time() {
+    let db = setup_db().await;
+    let blocks = db.block_repository();
+    let mut first = plate("A", "Edgar Degas", "");
+    let second = plate("B", "Edgar Degas", "");
+    let third = plate("C", "Edgar Degas", "");
+    blocks
+        .create_batch(&[first.clone(), second.clone(), third.clone()])
+        .await
+        .unwrap();
+
+    let query = SearchQuery::parse("degas");
+    let page = blocks.search(&query, 2, 0).await.unwrap();
+    assert_eq!((page.items.len(), page.total), (2, 3));
+    assert!(page.has_next());
+    let rest = blocks.search(&query, 2, 2).await.unwrap();
+    assert_eq!((rest.items.len(), rest.total), (1, 3));
+
+    // A block that is changed is found by its new words and not its old.
+    first.creator = Some("Mary Cassatt".to_string());
+    blocks.update(&first).await.unwrap();
+    assert_eq!(titles_found(&db, "cassatt").await, ["A"]);
+    assert_eq!(blocks.search(&query, 10, 0).await.unwrap().total, 2);
+
+    // The same through a batch, and a deleted block is no longer found.
+    let mut changed = second.clone();
+    changed.notes = Some("pastel".to_string());
+    blocks.update_batch(&[changed]).await.unwrap();
+    assert_eq!(titles_found(&db, "pastel").await, ["B"]);
+    blocks.delete(&third.id).await.unwrap();
+    blocks
+        .delete_batch(std::slice::from_ref(&second.id))
+        .await
+        .unwrap();
+    assert_eq!(blocks.search(&query, 10, 0).await.unwrap().total, 0);
+    assert_eq!(titles_found(&db, "cassatt").await, ["A"]);
 }

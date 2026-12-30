@@ -22,6 +22,9 @@ export type { NewConnection } from "./NewConnection";
 export type { TimeClock } from "./TimeClock";
 export type { TimeBucket } from "./TimeBucket";
 
+// Search types
+export type { SearchResults } from "./SearchResults";
+
 // Utility types
 export type { FieldUpdate } from "./FieldUpdate";
 export type { Page } from "./Page";

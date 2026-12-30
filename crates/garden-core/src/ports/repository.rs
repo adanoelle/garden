@@ -6,7 +6,9 @@
 use async_trait::async_trait;
 
 use crate::error::RepoResult;
-use crate::models::{Block, BlockId, BlockStamp, Channel, ChannelId, Connection, Page};
+use crate::models::{
+    Block, BlockId, BlockStamp, Channel, ChannelId, Connection, Page, SearchQuery,
+};
 
 /// Repository for channel operations.
 #[async_trait]
@@ -55,6 +57,15 @@ pub trait BlockRepository: Send + Sync {
     /// Delete several blocks, all or none: if one of them does not exist,
     /// nothing is deleted.
     async fn delete_batch(&self, ids: &[BlockId]) -> RepoResult<()>;
+
+    /// The blocks a query finds, best first, a page at a time. A query
+    /// with no terms finds nothing.
+    async fn search(
+        &self,
+        query: &SearchQuery,
+        limit: usize,
+        offset: usize,
+    ) -> RepoResult<Page<Block>>;
 }
 
 /// Repository for connection operations (block ↔ channel relationships).

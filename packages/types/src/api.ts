@@ -42,7 +42,11 @@ import type {
 } from "./generated/index.js";
 import type { Connection } from "./generated/index.js";
 import type { Page } from "./generated/index.js";
-import type { TimeBucket, TimeClock } from "./generated/index.js";
+import type {
+  SearchResults,
+  TimeBucket,
+  TimeClock,
+} from "./generated/index.js";
 import type { ErrorCode, TauriError } from "./generated/index.js";
 import type { MediaImportResult } from "./generated/index.js";
 
@@ -464,12 +468,37 @@ export const timeline = {
   },
 };
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Search API
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Find channels and blocks by what is written about them.
+ *
+ * The query is as typed: words that must all be found, any of them kept to
+ * one line of a block's caption by naming it (`by:sargent`, `dated:1905`,
+ * `source:"portraits of artists"`; also `title:`, `place:`, `note:`,
+ * `text:` and `link:`). Case and accents are ignored, and a word matches
+ * from its beginning. Blocks come best first. An empty query finds nothing.
+ */
+export function search(
+  query: string,
+  options: { limit?: number; offset?: number } = {},
+): Promise<SearchResults> {
+  return safeInvoke<SearchResults>("search", {
+    query,
+    limit: options.limit ?? 500,
+    offset: options.offset ?? 0,
+  });
+}
+
 export const garden = {
   channels,
   blocks,
   connections,
   media,
   timeline,
+  search,
 };
 
 export default garden;

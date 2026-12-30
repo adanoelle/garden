@@ -5,7 +5,7 @@ use sqlx::SqlitePool;
 use tracing::instrument;
 
 use garden_core::error::RepoResult;
-use garden_core::models::{Block, BlockContent, BlockId};
+use garden_core::models::{Block, BlockContent, BlockId, Page, SearchField, SearchQuery};
 use garden_core::ports::BlockRepository;
 
 /// SQLite-backed block repository.
@@ -194,6 +194,99 @@ impl BlockRepository for SqliteBlockRepository {
         tx.commit().await.map_err(crate::error::DbError::from)?;
         Ok(())
     }
+
+    #[instrument(skip(self, query), fields(terms = query.terms.len()))]
+    async fn search(
+        &self,
+        query: &SearchQuery,
+        limit: usize,
+        offset: usize,
+    ) -> RepoResult<Page<Block>> {
+        if query.is_empty() {
+            return Ok(Page::new(Vec::new(), 0, offset, limit));
+        }
+        let expression = search_expression(query);
+
+        let total: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM blocks_fts WHERE blocks_fts MATCH $1")
+                .bind(&expression)
+                .fetch_one(&self.pool)
+                .await
+                .map_err(crate::error::DbError::from)?;
+
+        // Best first; among equals, the newest.
+        let rows = sqlx::query_as::<_, BlockRow>(&format!(
+            r#"
+            SELECT b.id, b.content_type, b.content_json, b.created_at, b.updated_at,
+                   b.source_url, b.source_title, b.creator, b.original_date, b.notes,
+                   b.source_page, b.source_place, b.title
+            FROM blocks_fts
+            JOIN block_search_keys k ON k.key = blocks_fts.rowid
+            JOIN blocks b ON b.id = k.block_id
+            WHERE blocks_fts MATCH $1
+            ORDER BY bm25(blocks_fts, {SEARCH_WEIGHTS}), b.created_at DESC
+            LIMIT $2 OFFSET $3
+            "#
+        ))
+        .bind(&expression)
+        .bind(limit as i64)
+        .bind(offset as i64)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(crate::error::DbError::from)?;
+
+        let items = rows
+            .into_iter()
+            .map(BlockRow::into_block)
+            .collect::<RepoResult<Vec<_>>>()?;
+        Ok(Page::new(items, total as usize, offset, limit))
+    }
+}
+
+/// The index's column for a field of a block.
+fn search_column(field: SearchField) -> &'static str {
+    match field {
+        SearchField::Title => "title",
+        SearchField::Maker => "maker",
+        SearchField::Dated => "dated",
+        SearchField::Source => "source",
+        SearchField::Place => "place",
+        SearchField::Note => "note",
+        SearchField::Body => "body",
+        SearchField::Link => "link",
+    }
+}
+
+/// How much a word found in each column counts, in the columns' order:
+/// a word in the title or the maker's name says more about a block than
+/// the same word in its note.
+const SEARCH_WEIGHTS: &str = "10.0, 8.0, 2.0, 4.0, 2.0, 3.0, 3.0, 1.0";
+
+/// A query in the index's own language: each term a quoted run of words
+/// that matches from the beginning of its last word, kept to its column or
+/// to the columns searched by default, and all of them required.
+///
+/// The words are letters and digits only (see `SearchQuery`), so nothing
+/// typed can be read as part of the language.
+fn search_expression(query: &SearchQuery) -> String {
+    let usual = SearchField::ALL
+        .iter()
+        .filter(|f| f.searched_by_default())
+        .map(|f| search_column(*f))
+        .collect::<Vec<_>>()
+        .join(" ");
+    query
+        .terms
+        .iter()
+        .map(|term| {
+            let columns = match term.field {
+                Some(field) => search_column(field).to_string(),
+                None => usual.clone(),
+            };
+            format!("{{{columns}}} : \"{}\" *", term.words.join(" "))
+        })
+        .collect::<Vec<_>>()
+        .join(" AND ")
 }
 
 /// The statement that writes a block's changed fields, with its values
