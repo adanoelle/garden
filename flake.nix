@@ -99,6 +99,10 @@
           shellHook = ''
             ${pkgs.lib.optionalString pkgs.stdenv.isLinux ''
               export GIO_MODULE_DIR="${pkgs.glib-networking}/lib/gio/modules/"
+              # GTK's settings schemas. The installed app gets them from its
+              # wrapper; without them here WebKit misreads the display's
+              # scale, and every size in px shrinks to almost nothing.
+              export XDG_DATA_DIRS="$GSETTINGS_SCHEMAS_PATH''${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
             ''}
 
             echo ""
